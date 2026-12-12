@@ -15,8 +15,16 @@ describe("auth (HTTP)", () => {
   });
 
   it("registers, sets an httpOnly Secure SameSite=Lax cookie, and never returns the hash", async () => {
-    const res = await request(t.app.getHttpServer()).post(`${API}/auth/register`).send(creds).expect(201);
-    expect(res.body).toEqual({ id: expect.any(String), email: "anna@example.de", uiLocale: "en", createdAt: expect.any(String) });
+    const res = await request(t.app.getHttpServer())
+      .post(`${API}/auth/register`)
+      .send(creds)
+      .expect(201);
+    expect(res.body).toEqual({
+      id: expect.any(String),
+      email: "anna@example.de",
+      uiLocale: "en",
+      createdAt: expect.any(String),
+    });
     const cookie = (res.headers["set-cookie"] as unknown as string[])[0]!;
     expect(cookie).toMatch(/ab_session=/);
     expect(cookie).toMatch(/HttpOnly/);
@@ -27,7 +35,10 @@ describe("auth (HTTP)", () => {
   });
 
   it("rejects short passwords with the unified error shape", async () => {
-    const res = await request(t.app.getHttpServer()).post(`${API}/auth/register`).send({ email: "a@b.de", password: "short" }).expect(400);
+    const res = await request(t.app.getHttpServer())
+      .post(`${API}/auth/register`)
+      .send({ email: "a@b.de", password: "short" })
+      .expect(400);
     expect(res.body.error.code).toBe("VALIDATION_ERROR");
     expect(res.body.error.details.issues[0].path).toBe("password");
   });
@@ -35,7 +46,10 @@ describe("auth (HTTP)", () => {
   it("returns 409 EMAIL_TAKEN for a duplicate email (case-insensitive)", async () => {
     const http = request(t.app.getHttpServer());
     await http.post(`${API}/auth/register`).send(creds).expect(201);
-    const res = await http.post(`${API}/auth/register`).send({ ...creds, email: "anna@example.DE" }).expect(409);
+    const res = await http
+      .post(`${API}/auth/register`)
+      .send({ ...creds, email: "anna@example.DE" })
+      .expect(409);
     expect(res.body).toEqual({ error: { code: "EMAIL_TAKEN", message: expect.any(String) } });
   });
 
@@ -52,8 +66,14 @@ describe("auth (HTTP)", () => {
   it("returns 401 INVALID_CREDENTIALS for a wrong password or unknown email", async () => {
     const http = request(t.app.getHttpServer());
     await http.post(`${API}/auth/register`).send(creds).expect(201);
-    const a = await http.post(`${API}/auth/login`).send({ ...creds, password: "wrong-password!" }).expect(401);
-    const b = await http.post(`${API}/auth/login`).send({ email: "nobody@example.de", password: "whatever-123" }).expect(401);
+    const a = await http
+      .post(`${API}/auth/login`)
+      .send({ ...creds, password: "wrong-password!" })
+      .expect(401);
+    const b = await http
+      .post(`${API}/auth/login`)
+      .send({ email: "nobody@example.de", password: "whatever-123" })
+      .expect(401);
     expect(a.body.error.code).toBe("INVALID_CREDENTIALS");
     expect(b.body).toEqual(a.body);
   });
@@ -61,7 +81,10 @@ describe("auth (HTTP)", () => {
   it("returns 401 for /me without or with a forged cookie", async () => {
     const http = request(t.app.getHttpServer());
     await http.get(`${API}/auth/me`).expect(401);
-    const res = await http.get(`${API}/auth/me`).set("Cookie", "ab_session=eyJhbGciOiJub25lIn0.eyJzdWIiOiJ4In0.").expect(401);
+    const res = await http
+      .get(`${API}/auth/me`)
+      .set("Cookie", "ab_session=eyJhbGciOiJub25lIn0.eyJzdWIiOiJ4In0.")
+      .expect(401);
     expect(res.body.error.code).toBe("UNAUTHENTICATED");
   });
 
@@ -71,6 +94,9 @@ describe("auth (HTTP)", () => {
     const res = await http.post(`${API}/auth/login`).send(creds).expect(429);
     expect(res.body.error.code).toBe("RATE_LIMITED");
     // A different email from the same IP is tracked separately.
-    await http.post(`${API}/auth/login`).send({ ...creds, email: "other@example.de" }).expect(401);
+    await http
+      .post(`${API}/auth/login`)
+      .send({ ...creds, email: "other@example.de" })
+      .expect(401);
   });
 });

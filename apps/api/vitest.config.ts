@@ -8,7 +8,9 @@ export default defineConfig({
   resolve: {
     alias: {
       // Test against the shared package's source so tests don't need a prior build.
-      "@amtsbrief/shared": fileURLToPath(new URL("../../packages/shared/src/index.ts", import.meta.url)),
+      "@amtsbrief/shared": fileURLToPath(
+        new URL("../../packages/shared/src/index.ts", import.meta.url),
+      ),
     },
   },
   test: {
