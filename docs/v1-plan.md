@@ -7,6 +7,7 @@ Repo: `/workspace/amtsbrief-ai` (shared box). Conventional Commits, English. One
 Need a change? Ask brief-pm in the group; don't edit them directly.
 
 ## brief-api — `apps/api`
+
 1. NestJS scaffold, Prisma schema exactly per `docs/data-model.md`, migrations.
 2. Auth module (argon2id, JWT cookie, rate limit) — F1.
 3. Upload + storage service (MinIO/S3, magic-byte check) — F2.
@@ -16,6 +17,7 @@ Need a change? Ask brief-pm in the group; don't edit them directly.
 7. Unit tests for masker, urgency rules, and services.
 
 ## brief-web — `apps/web`
+
 1. Next.js App Router scaffold, Tailwind, shadcn/ui, next-intl (en/de/zh).
 2. Auth pages; typed API client using `@amtsbrief/shared` DTOs.
 3. Upload page (drag-drop + keyboard + camera `capture`), list page, detail page with polling — F2/F6/F7.
@@ -23,9 +25,11 @@ Need a change? Ask brief-pm in the group; don't edit them directly.
 5. Use an MSW mock of `docs/api.md` until the API is ready.
 
 ## brief-qa
+
 1. Docker Compose: postgres, redis, minio, api, web.
 2. GitHub Actions: install → typecheck → lint → unit → Playwright (+ axe).
 3. Playwright happy path using a fabricated letter in `samples/`; review every PR against `docs/v1-spec.md` ACs.
 
 ## brief-pm
+
 Fabricated sample letters, README, ADRs, "How I built this with AI", and a short decision brief for Front End per phase.

@@ -15,13 +15,13 @@ export const LetterStatus = z.enum(["UPLOADED", "OCR_PROCESSING", "ANALYZING", "
 export type LetterStatus = z.infer<typeof LetterStatus>;
 
 export const LetterCategory = z.enum([
-  "TAX",          // Finanzamt
-  "RESIDENCE",    // Ausländerbehörde
+  "TAX", // Finanzamt
+  "RESIDENCE", // Ausländerbehörde
   "HEALTH_INSURANCE",
   "SOCIAL_BENEFITS", // Jobcenter, Familienkasse
-  "BROADCAST_FEE",   // Rundfunkbeitrag
-  "REGISTRATION",    // Bürgeramt
-  "ENFORCEMENT",     // Mahnung, Vollstreckung
+  "BROADCAST_FEE", // Rundfunkbeitrag
+  "REGISTRATION", // Bürgeramt
+  "ENFORCEMENT", // Mahnung, Vollstreckung
   "COURT",
   "OTHER",
 ]);

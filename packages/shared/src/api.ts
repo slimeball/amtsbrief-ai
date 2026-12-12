@@ -45,7 +45,11 @@ export const LetterListResponse = z.object({
 });
 
 export const ApiError = z.object({
-  error: z.object({ code: z.string(), message: z.string(), details: z.record(z.unknown()).optional() }),
+  error: z.object({
+    code: z.string(),
+    message: z.string(),
+    details: z.record(z.unknown()).optional(),
+  }),
 });
 
 export const UPLOAD_LIMITS = {

@@ -70,6 +70,7 @@ model Explanation {
 ```
 
 Notes
+
 - `onDelete: Cascade` everywhere under `User`/`Letter` so GDPR deletion is one row delete + one storage delete.
 - Sessions are stateless JWT in v1 (no Session table). Revocation list arrives in v2.
 - Money is stored inside `Analysis.data` as integer cents.

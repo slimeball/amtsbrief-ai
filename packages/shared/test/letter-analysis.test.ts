@@ -35,7 +35,15 @@ describe("LetterAnalysisSchema", () => {
   it("rejects fractional cents", () => {
     const bad = {
       ...valid,
-      amounts: [{ amountCents: 12.5, currency: "EUR", description: "x", direction: "TO_PAY", sourceQuote: "x" }],
+      amounts: [
+        {
+          amountCents: 12.5,
+          currency: "EUR",
+          description: "x",
+          direction: "TO_PAY",
+          sourceQuote: "x",
+        },
+      ],
     };
     expect(LetterAnalysisSchema.safeParse(bad).success).toBe(false);
   });
