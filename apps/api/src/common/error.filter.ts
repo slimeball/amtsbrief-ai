@@ -23,6 +23,25 @@ const STATUS_CODES: Partial<Record<number, ApiErrorCode>> = {
   429: "RATE_LIMITED",
 };
 
+/** Safe log summary for 5xx: error class + code + request id, no message or parameters. */
+export function describeError(exception: unknown, host?: ArgumentsHost): string {
+  if (!(exception instanceof Error)) return "Unknown error";
+  const code = (exception as { code?: unknown }).code;
+  const req = host
+    ?.switchToHttp()
+    .getRequest<{ id?: unknown; headers?: Record<string, unknown> }>();
+  const headerId = req?.headers?.["x-request-id"];
+  const requestId =
+    typeof req?.id === "string" ? req.id : typeof headerId === "string" ? headerId : undefined;
+  return [
+    exception.name,
+    typeof code === "string" ? `code=${code}` : undefined,
+    requestId ? `requestId=${requestId.slice(0, 64)}` : undefined,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 /** Renders every error as `{ error: { code, message, details? } }` (docs/api.md). Never leaks stack traces. */
 @Catch()
 export class ErrorFilter implements ExceptionFilter {
@@ -32,10 +51,9 @@ export class ErrorFilter implements ExceptionFilter {
     const res = host.switchToHttp().getResponse<Response>();
     const [status, body] = this.toBody(exception);
     if (status >= 500) {
-      // Log the error type and message only: request bodies may contain letter content.
-      this.logger.error(
-        exception instanceof Error ? `${exception.name}: ${exception.message}` : "Unknown error",
-      );
+      // Never log the message: Prisma messages embed query arguments (ids, cursor values, letter
+      // content). Only the error class, Prisma code and request id are safe (review S2).
+      this.logger.error(describeError(exception, host));
     }
     res.status(status).json(body);
   }
