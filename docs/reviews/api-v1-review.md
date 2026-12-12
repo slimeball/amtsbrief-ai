@@ -100,3 +100,57 @@ None.
 
 - Run the Dockerfile build and `docker compose --profile app up` in CI (the `compose` job validates config only).
 - Re-run `e2e/tests/api` after brief-api lands P1/P2/S1; all three specs are already in the repo and currently fail by design.
+
+## Re-review @ ca311f4
+
+Head: `ca311f4` (rebased on main `f328510`, which adds the `SERVICE_UNAVAILABLE` 503 code). Reviewed read-only in a temporary clone; isolated resources: DB `amtsbrief_qa`, Redis DB 1, bucket `amtsbrief-qa`, API on :53000. Mock fixtures were taken from `chore/qa-infra`'s `samples/`, because `samples/` on the API branch only contains `.gitkeep` (an earlier smoke run without them failed for that reason alone).
+
+### Verdict
+
+**Approve.** All findings from the first review and all "pending per 2cf893b" items are fixed, and the Redis-down upload hang is fixed. Remaining items are nits.
+
+### Verification
+
+| Check                                                                                                  | Result                                                                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm typecheck`, `lint`, `format:check`, `build`                                                      | pass (lint: 1 pre-existing warning in `packages/shared`)                                                                                                                                                 |
+| `pnpm --filter @amtsbrief/api test`                                                                    | 103 passed                                                                                                                                                                                               |
+| `prisma migrate deploy` on `amtsbrief_qa`                                                              | pass                                                                                                                                                                                                     |
+| `apps/api/scripts/smoke.sh` (uses its own throw-away Redis on 6397–6399 and API ports 4101, 4103–4105) | **51 passed, 0 failed**, incl. boot with Redis/DB/storage down, READY after Redis reconnects, "upload with Redis down = 503 SERVICE_UNAVAILABLE", "fails fast (2 s)"                                     |
+| Playwright `e2e/tests/api`                                                                             | **18/18 passed** (previously 3 failures: NOT_FOUND, explanation table, cursor)                                                                                                                           |
+| Manual probes                                                                                          | malformed cursor → 400 `VALIDATION_ERROR`; unknown route → 404 `NOT_FOUND`; sample letter READY, urgency HIGH, quotes are original text; 3 letters deleted right after upload → all 204, no error in log |
+
+### Previous items
+
+| Item                                    | Status       | Evidence                                                                                                                                     |
+| --------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| P1 unknown route → `NOT_FOUND`          | fixed        | `error.filter.ts:20`; probe + e2e                                                                                                            |
+| P2 explanation 202/409 table            | fixed        | `explanation.service.ts`: 409 only for `FAILED`, otherwise cached/202; e2e                                                                   |
+| P3 boot with dependencies down          | fixed        | Prisma connects lazily and logs a warning (`prisma.service.ts`); retention schedule registered via background retry (`processors.ts`); smoke |
+| S1 malformed cursor → 500               | fixed        | `list-cursor.ts` validates with zod (ISO date, parseable timestamp, UUID); probe + e2e                                                       |
+| S2 Prisma message in 5xx logs           | fixed        | `describeError` logs name, code, request id only (`error.filter.ts:26-43`)                                                                   |
+| S3 masked placeholders in `sourceQuote` | fixed        | see below                                                                                                                                    |
+| S4 in-memory rate limiter               | fixed        | `redis-throttler.storage.ts`: Redis counters, in-memory fallback, 1 s timeout                                                                |
+| S5 03:00 scheduler untested             | fixed        | `maintenance-scheduler.test.ts`                                                                                                              |
+| S6 delete leaves queued jobs            | fixed        | `hardDelete` calls `removeLetterJobs`; OCR worker stops quietly if the object/row vanished (`ocr-pipeline.service.ts`)                       |
+| Upload hangs while Redis is down        | **resolved** | 2 s queue probe before any write, 2 s timeout on enqueue, rollback; smoke + `upload-queue-down.test.ts`                                      |
+
+### Spot-checks
+
+**Un-masking (`ai/quote-restore.ts`, `ai/pii-masker.ts`).** The LLM still receives only `masked.text` (analysis and explanation both call `maskPii`), and logs contain only mask counts. `spans` (placeholder → original) live in memory only. After the model's quotes pass verification against original-or-masked text, `restoreSourceQuotes` maps each quote back to the original; if a quote cannot be restored to text found in the original, the letter is marked `FAILED` (`analysis.service.ts:72-78`). So persisted quotes are verified against the original text, as ADR 0002 describes. Probed directly: masked quotes restore to the right occurrence when context disambiguates, and repeated placeholders spanning context restore correctly.
+
+**Cancellation race.** Queued jobs are removed by deterministic id; active jobs cannot be removed, and the workers re-check existence (`updateMany` count / `count`) before writing, and analysis re-checks after a failed persist. Deleting right after upload produced no errors. Residual window: a worker that has already passed its existence check can finish and enqueue the next stage for a deleted letter; that next job then exits early, so no data is recreated. Acceptable.
+
+**Upload probe/rollback (`letters.service.ts`).** The probe runs before `storage.put`, so a Redis outage at that point leaves no row or object. If the enqueue fails or exceeds 2 s, `removeLetterJobs` runs and the outer catch deletes the row and the stored prefix, and the client gets 503. Races worth noting (nits, not blocking):
+
+- The timed-out `enqueueOcr` promise is not cancelled. With BullMQ's offline queue the `add` can still be delivered after Redis recovers, possibly after `removeLetterJobs` already ran, leaving a job for a letter that was rolled back. The OCR worker returns early when the letter is missing, so this is harmless, but the job record lingers until cleaned up.
+- `removeLetterJobs` waits up to 3 s, so a 503 caused by a hanging enqueue can take about 2 s + 3 s ≈ 5 s, plus the DB/storage cleanup.
+- If enqueue succeeds but the client times out or the response is lost, behaviour is unchanged from before.
+
+### Remaining issues (nits)
+
+- **N-R1** `restoreQuote`: a quote that ends in the middle of a placeholder is not expanded to the whole value. Probed: `"IBAN: [IBA"` restored to `"IBAN: DE89 3704 0044 0532 0130 "`, which passes the original-text check because it is a prefix. The result is a truncated (not invented) quote. Suggest returning null, or expanding, when `rawEnd` falls inside a placeholder, plus a test.
+- **N-R2** A quote consisting only of a placeholder (e.g. `"[IBAN]"`) is restored to the first occurrence, which may be the wrong IBAN if the letter has several. Low impact; prefer treating context-free placeholder-only quotes as unverifiable.
+- **N-R3** Late-delivered enqueue after rollback (above).
+- **N-R4** Carried over: Dockerfile build not run here (no Docker); `JWT_SECRET` minimum length; local Postgres 17 vs compose 16.
+- `samples/` is empty on `feat/api-v1`; the fixtures come from `chore/qa-infra`. Make sure they are merged before relying on mock fixtures in the API image.
