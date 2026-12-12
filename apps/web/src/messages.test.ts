@@ -1,10 +1,9 @@
-import { ApiErrorCode } from "@amtsbrief/shared";
+import { ApiErrorCode, FailureReason } from "@amtsbrief/shared";
 import { describe, expect, it } from "vitest";
 import de from "../messages/de.json";
 import en from "../messages/en.json";
 import zh from "../messages/zh.json";
 import { CLIENT_ERROR_CODES } from "@/lib/api/errors";
-import { KNOWN_FAILURE_REASONS } from "@/lib/failure-reason";
 
 type Tree = { [key: string]: string | Tree };
 
@@ -44,7 +43,7 @@ describe("message files (AC8.1)", () => {
       for (const code of [...ApiErrorCode.options, ...CLIENT_ERROR_CODES, "UNKNOWN"]) {
         expect(keys).toContain(`Errors.${code}`);
       }
-      for (const reason of KNOWN_FAILURE_REASONS) expect(keys).toContain(`FailureReason.${reason}`);
+      for (const reason of FailureReason.options) expect(keys).toContain(`FailureReason.${reason}`);
     },
   );
 });

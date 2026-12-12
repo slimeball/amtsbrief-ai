@@ -124,8 +124,7 @@
     "due": "截止 {date}",
     "required": "必做",
     "optional": "可选",
-    "statusAnnouncement": "状态：{status}",
-    "failureDetails": "技术详情"
+    "statusAnnouncement": "状态：{status}"
   },
   "Warnings": {
     "LOW_OCR_CONFIDENCE": "文字识别不清晰，请对照原件核对提取的信息。",

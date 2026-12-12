@@ -124,8 +124,7 @@
     "due": "fällig am {date}",
     "required": "Pflicht",
     "optional": "optional",
-    "statusAnnouncement": "Status: {status}",
-    "failureDetails": "Technische Details"
+    "statusAnnouncement": "Status: {status}"
   },
   "Warnings": {
     "LOW_OCR_CONFIDENCE": "Der Text war schwer lesbar. Bitte prüfe die Werte anhand des Originals.",
