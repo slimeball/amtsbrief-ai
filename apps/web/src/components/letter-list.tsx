@@ -29,7 +29,7 @@ function LetterRow({ letter }: { letter: LetterSummaryDto }) {
   return (
     <li
       data-testid="letter-row"
-      className="relative rounded-lg border p-4 hover:bg-accent/50 focus-within:bg-accent/50"
+      className="relative rounded-lg border p-4 hover:bg-accent/50 has-[a:focus-visible]:bg-accent/50 has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ring"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
