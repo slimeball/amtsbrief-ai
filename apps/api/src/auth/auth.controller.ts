@@ -19,7 +19,6 @@ import type { Env } from "../config/env.js";
 import { SESSION_COOKIE, SESSION_TTL_SECONDS } from "./auth.constants.js";
 import { AuthService, toUserDto } from "./auth.service.js";
 import { CurrentUserId, SessionGuard } from "./session.guard.js";
-import type { z } from "zod";
 
 @Controller("auth")
 export class AuthController {
@@ -31,7 +30,7 @@ export class AuthController {
   @Post("register")
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   async register(
-    @Body(new ZodValidationPipe(RegisterRequest)) body: z.infer<typeof RegisterRequest>,
+    @Body(new ZodValidationPipe(RegisterRequest)) body: RegisterRequest,
     @Res({ passthrough: true }) res: Response,
   ): Promise<UserDto> {
     const user = await this.auth.register(body);
@@ -44,7 +43,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   async login(
-    @Body(new ZodValidationPipe(LoginRequest)) body: z.infer<typeof LoginRequest>,
+    @Body(new ZodValidationPipe(LoginRequest)) body: LoginRequest,
     @Res({ passthrough: true }) res: Response,
   ): Promise<UserDto> {
     const user = await this.auth.login(body);

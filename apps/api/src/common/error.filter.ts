@@ -8,16 +8,16 @@ import {
 } from "@nestjs/common";
 import { ThrottlerException } from "@nestjs/throttler";
 import type { Response } from "express";
-import { AppError, type ErrorCode } from "./app-error.js";
+import type { ApiError, ApiErrorCode } from "@amtsbrief/shared";
+import { AppError } from "./app-error.js";
 
-interface ErrorBody {
-  error: { code: string; message: string; details?: Record<string, unknown> };
-}
+type ErrorBody = ApiError;
 
-const STATUS_CODES: Partial<Record<number, ErrorCode>> = {
+/** Fallback codes for framework-raised HttpExceptions (the contract has no generic 404; unknown routes reuse the only 404 code). */
+const STATUS_CODES: Partial<Record<number, ApiErrorCode>> = {
   400: "VALIDATION_ERROR",
   401: "UNAUTHENTICATED",
-  404: "NOT_FOUND",
+  404: "LETTER_NOT_FOUND",
   413: "FILE_TOO_LARGE",
   415: "UNSUPPORTED_TYPE",
   429: "RATE_LIMITED",
