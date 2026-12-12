@@ -110,7 +110,7 @@ export function toDetail(letter: MockLetter, now: number): LetterDetailDto {
     urgency: ready ? SAMPLE_ANALYSIS.urgency : null,
     nextDeadline: ready ? (SAMPLE_ANALYSIS.deadlines[0]?.date ?? null) : null,
     createdAt: letter.createdAt,
-    failureReason: status === "FAILED" ? "OCR failed: no readable text found (mock)" : null,
+    failureReason: status === "FAILED" ? "OCR_FAILED" : null,
     mimeType: letter.mimeType,
     pageCount: 1,
     ocrText: ocrDone ? SAMPLE_OCR_TEXT : null,

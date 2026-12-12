@@ -9,14 +9,16 @@ import { api } from "@/lib/api/client";
 import { ApiRequestError, translateError } from "@/lib/api/errors";
 import { useLetter } from "@/lib/api/queries";
 import { defaultExplainLang } from "@/lib/explain-lang";
+import { isInlineImage } from "@/lib/mime";
 import { DeleteLetter } from "./delete-letter";
 import { Disclaimer } from "./disclaimer";
+import { FailureNotice } from "./failure-notice";
 import { ExplanationPanel } from "./explanation-panel";
 import { AmountItem, DeadlineItem } from "./extracted-items";
 import { useFormatters } from "./format";
 import { StatusBadge } from "./status-badge";
 import { StatusProgress } from "./status-progress";
-import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
+import { Alert, AlertDescription } from "./ui/alert";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardHeader } from "./ui/card";
 import { Skeleton } from "./ui/skeleton";
@@ -189,7 +191,7 @@ export function LetterDetail({ id }: { id: string }) {
   }
 
   const letter = query.data;
-  const isImage = letter.mimeType.startsWith("image/") && letter.mimeType !== "image/heic";
+  const isImage = isInlineImage(letter.mimeType);
 
   return (
     <article className="flex flex-col gap-6">
@@ -207,17 +209,7 @@ export function LetterDetail({ id }: { id: string }) {
         <StatusProgress status={letter.status} />
       </header>
 
-      {letter.status === "FAILED" && (
-        <Alert variant="destructive">
-          <AlertTitle>{t("Detail.failedTitle")}</AlertTitle>
-          <AlertDescription>
-            {t("Detail.failedBody")}
-            {letter.failureReason && (
-              <span className="mt-1 block text-xs">{letter.failureReason}</span>
-            )}
-          </AlertDescription>
-        </Alert>
-      )}
+      {letter.status === "FAILED" && <FailureNotice reason={letter.failureReason} />}
 
       <Disclaimer />
 
