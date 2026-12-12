@@ -22,17 +22,22 @@ describe("parseEnv", () => {
     expect(() => parseEnv({ ...minimal, JWT_SECRET: "short" })).toThrow(/JWT_SECRET/);
   });
 
-  it("requires base URL, model and key for the real LLM provider", () => {
-    expect(() => parseEnv({ ...minimal, LLM_PROVIDER: "openai", LLM_API_KEY: "" })).toThrow(/LLM_BASE_URL/);
-    const env = parseEnv({
-      ...minimal,
-      LLM_PROVIDER: "openai",
-      LLM_BASE_URL: "https://api.mistral.ai/v1",
-      LLM_MODEL: "mistral-small-latest",
-      LLM_API_KEY: "k",
-    });
-    expect(env.LLM_MODEL).toBe("mistral-small-latest");
-  });
+  it.each(["openai", "azure-openai", "mistral"])(
+    "requires base URL, model and key for LLM_PROVIDER=%s",
+    (p) => {
+      expect(() => parseEnv({ ...minimal, LLM_PROVIDER: p, LLM_API_KEY: "" })).toThrow(
+        /LLM_BASE_URL/,
+      );
+      const env = parseEnv({
+        ...minimal,
+        LLM_PROVIDER: p,
+        LLM_BASE_URL: "https://api.mistral.ai/v1",
+        LLM_MODEL: "m",
+        LLM_API_KEY: "k",
+      });
+      expect(env.LLM_PROVIDER).toBe(p);
+    },
+  );
 
   it("parses boolean flags", () => {
     expect(parseEnv({ ...minimal, COOKIE_SECURE: "false" }).COOKIE_SECURE).toBe(false);

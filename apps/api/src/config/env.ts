@@ -1,12 +1,12 @@
 import { z } from "zod";
 
-const bool = z
-  .enum(["true", "false", "1", "0"])
-  .transform((v) => v === "true" || v === "1");
+const bool = z.enum(["true", "false", "1", "0"]).transform((v) => v === "true" || v === "1");
+
+export const LLM_PROVIDERS = ["mock", "openai", "azure-openai", "mistral"] as const;
 
 /**
- * All runtime configuration, validated once at boot. The process refuses to start with an
- * invalid or incomplete environment instead of failing later at the first request.
+ * All runtime configuration, validated once at boot. Names match the root .env.example
+ * (brief-qa). The process refuses to start with an invalid environment instead of failing later.
  */
 export const EnvSchema = z
   .object({
@@ -33,21 +33,28 @@ export const EnvSchema = z
     /** Optional local directory or URL with deu.traineddata (otherwise tesseract.js downloads it once). */
     TESSERACT_LANG_PATH: z.string().optional(),
 
-    LLM_PROVIDER: z.enum(["mock", "openai"]).default("mock"),
-    /** OpenAI-compatible base URL, e.g. https://api.mistral.ai/v1 or https://<res>.openai.azure.com/openai/v1 */
+    /** All non-mock values use the OpenAI-compatible Chat Completions adapter. */
+    LLM_PROVIDER: z.enum(LLM_PROVIDERS).default("mock"),
     LLM_BASE_URL: z.string().url().optional(),
     LLM_MODEL: z.string().optional(),
     LLM_API_KEY: z.string().optional(),
-    /** "bearer" sends Authorization: Bearer <key>; "api-key" sends api-key: <key> (Azure OpenAI). */
-    LLM_AUTH_HEADER: z.enum(["bearer", "api-key"]).default("bearer"),
     /** json_schema = strict structured output; json_object = JSON mode + schema in the prompt. */
     LLM_RESPONSE_FORMAT: z.enum(["json_schema", "json_object"]).default("json_schema"),
     LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(60_000),
+
+    /** Mock providers return samples/<name>.txt / <name>.expected.json when the upload name matches. */
+    MOCK_FIXTURES_DIR: z.string().optional(),
   })
   .superRefine((env, ctx) => {
-    if (env.LLM_PROVIDER === "openai") {
+    if (env.LLM_PROVIDER !== "mock") {
       for (const key of ["LLM_BASE_URL", "LLM_MODEL", "LLM_API_KEY"] as const) {
-        if (!env[key]) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [key], message: `required when LLM_PROVIDER=openai` });
+        if (!env[key]) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [key],
+            message: `required when LLM_PROVIDER=${env.LLM_PROVIDER}`,
+          });
+        }
       }
     }
   });
@@ -57,7 +64,9 @@ export type Env = z.infer<typeof EnvSchema>;
 /** Treats empty strings as unset, so `LLM_API_KEY=` in a .env file behaves like an absent key. */
 export function parseEnv(raw: Record<string, string | undefined>): Env {
   const cleaned = Object.fromEntries(
-    Object.entries(raw).filter(([, v]) => v !== undefined && v.trim() !== "").map(([k, v]) => [k, v!.trim()]),
+    Object.entries(raw)
+      .filter((e): e is [string, string] => e[1] !== undefined && e[1].trim() !== "")
+      .map(([k, v]) => [k, v.trim()]),
   );
   const result = EnvSchema.safeParse(cleaned);
   if (!result.success) {

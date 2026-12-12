@@ -12,6 +12,7 @@ export type ErrorCode =
   | "FILE_REQUIRED"
   | "FILE_TOO_LARGE"
   | "UNSUPPORTED_TYPE"
+  | "TOO_MANY_PAGES"
   | "NOT_FOUND"
   | "INTERNAL_ERROR";
 

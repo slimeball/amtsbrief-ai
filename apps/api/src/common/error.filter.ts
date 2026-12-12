@@ -1,4 +1,11 @@
-import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, HttpStatus, Logger } from "@nestjs/common";
+import {
+  type ArgumentsHost,
+  Catch,
+  type ExceptionFilter,
+  HttpException,
+  HttpStatus,
+  Logger,
+} from "@nestjs/common";
 import { ThrottlerException } from "@nestjs/throttler";
 import type { Response } from "express";
 import { AppError, type ErrorCode } from "./app-error.js";
@@ -26,7 +33,9 @@ export class ErrorFilter implements ExceptionFilter {
     const [status, body] = this.toBody(exception);
     if (status >= 500) {
       // Log the error type and message only: request bodies may contain letter content.
-      this.logger.error(exception instanceof Error ? `${exception.name}: ${exception.message}` : "Unknown error");
+      this.logger.error(
+        exception instanceof Error ? `${exception.name}: ${exception.message}` : "Unknown error",
+      );
     }
     res.status(status).json(body);
   }
@@ -34,17 +43,45 @@ export class ErrorFilter implements ExceptionFilter {
   private toBody(exception: unknown): [number, ErrorBody] {
     if (exception instanceof AppError) {
       const status = exception.getStatus();
-      return [status, { error: { code: exception.code, message: exception.message, ...(exception.details ? { details: exception.details } : {}) } }];
+      return [
+        status,
+        {
+          error: {
+            code: exception.code,
+            message: exception.message,
+            ...(exception.details ? { details: exception.details } : {}),
+          },
+        },
+      ];
     }
     if (exception instanceof ThrottlerException) {
-      return [429, { error: { code: "RATE_LIMITED", message: "Too many requests. Please try again in a minute." } }];
+      return [
+        429,
+        {
+          error: {
+            code: "RATE_LIMITED",
+            message: "Too many requests. Please try again in a minute.",
+          },
+        },
+      ];
     }
     if (exception instanceof HttpException) {
       const status = exception.getStatus();
       // Multer's size limit surfaces as PayloadTooLargeException.
       const message = status === 413 ? "File exceeds the 10 MB limit." : exception.message;
-      return [status, { error: { code: STATUS_CODES[status] ?? (status >= 500 ? "INTERNAL_ERROR" : "VALIDATION_ERROR"), message } }];
+      return [
+        status,
+        {
+          error: {
+            code: STATUS_CODES[status] ?? (status >= 500 ? "INTERNAL_ERROR" : "VALIDATION_ERROR"),
+            message,
+          },
+        },
+      ];
     }
-    return [HttpStatus.INTERNAL_SERVER_ERROR, { error: { code: "INTERNAL_ERROR", message: "Something went wrong." } }];
+    return [
+      HttpStatus.INTERNAL_SERVER_ERROR,
+      { error: { code: "INTERNAL_ERROR", message: "Something went wrong." } },
+    ];
   }
 }
