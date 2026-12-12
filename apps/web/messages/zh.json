@@ -10,7 +10,8 @@
     "retry": "重试",
     "cancel": "取消",
     "languageLabel": "界面语言",
-    "mockBanner": "演示模式：数据来自本地模拟 API，只保存在当前浏览器中。"
+    "mockBanner": "演示模式：数据来自本地模拟 API，只保存在当前浏览器中。",
+    "sessionCheckFailed": "无法确认你的登录状态。"
   },
   "Locale": {
     "en": "English",
@@ -23,7 +24,8 @@
     "upload": "上传信件",
     "login": "登录",
     "register": "注册",
-    "logout": "退出登录"
+    "logout": "退出登录",
+    "logoutFailed": "退出登录失败，你仍处于登录状态，请重试。"
   },
   "Home": {
     "title": "轻松看懂德国官方信件",
@@ -122,7 +124,8 @@
     "due": "截止 {date}",
     "required": "必做",
     "optional": "可选",
-    "statusAnnouncement": "状态：{status}"
+    "statusAnnouncement": "状态：{status}",
+    "failureDetails": "技术详情"
   },
   "Warnings": {
     "LOW_OCR_CONFIDENCE": "文字识别不清晰，请对照原件核对提取的信息。",
@@ -184,10 +187,16 @@
     "FILE_REQUIRED": "请选择要上传的文件。",
     "LETTER_NOT_READY": "这封信处理失败，因此没有可用的解释。",
     "INTERNAL_ERROR": "服务器出现问题，请稍后再试。",
+    "NOT_FOUND": "未找到请求的内容。",
     "UNKNOWN": "出了点问题，请重试。"
   },
   "NotFound": {
     "title": "页面不存在",
     "back": "返回首页"
+  },
+  "FailureReason": {
+    "OCR_FAILED": "无法识别这个文件中的文字。请换一张更清晰的照片或使用原始 PDF。",
+    "ANALYSIS_FAILED": "自动分析没有完成。你可以删除这封信后重新上传。",
+    "ANALYSIS_INVALID_OUTPUT": "分析结果不够可靠，无法展示。你可以删除这封信后重新上传。"
   }
 }

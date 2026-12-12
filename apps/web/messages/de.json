@@ -10,7 +10,8 @@
     "retry": "Erneut versuchen",
     "cancel": "Abbrechen",
     "languageLabel": "Sprache der Oberfläche",
-    "mockBanner": "Demo-Modus: Die Daten stammen aus einer lokalen Mock-API und werden nur in diesem Browser gespeichert."
+    "mockBanner": "Demo-Modus: Die Daten stammen aus einer lokalen Mock-API und werden nur in diesem Browser gespeichert.",
+    "sessionCheckFailed": "Wir konnten deinen Anmeldestatus nicht prüfen."
   },
   "Locale": {
     "en": "English",
@@ -23,7 +24,8 @@
     "upload": "Brief hochladen",
     "login": "Anmelden",
     "register": "Konto erstellen",
-    "logout": "Abmelden"
+    "logout": "Abmelden",
+    "logoutFailed": "Abmelden ist fehlgeschlagen. Du bist weiterhin angemeldet. Bitte versuche es erneut."
   },
   "Home": {
     "title": "Behördenbriefe einfach verstehen",
@@ -122,7 +124,8 @@
     "due": "fällig am {date}",
     "required": "Pflicht",
     "optional": "optional",
-    "statusAnnouncement": "Status: {status}"
+    "statusAnnouncement": "Status: {status}",
+    "failureDetails": "Technische Details"
   },
   "Warnings": {
     "LOW_OCR_CONFIDENCE": "Der Text war schwer lesbar. Bitte prüfe die Werte anhand des Originals.",
@@ -184,10 +187,16 @@
     "FILE_REQUIRED": "Bitte wähle eine Datei zum Hochladen aus.",
     "LETTER_NOT_READY": "Dieser Brief konnte nicht verarbeitet werden, daher gibt es keine Erklärung.",
     "INTERNAL_ERROR": "Auf dem Server ist ein Fehler aufgetreten. Bitte versuche es später erneut.",
+    "NOT_FOUND": "Das Angeforderte wurde nicht gefunden.",
     "UNKNOWN": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
   },
   "NotFound": {
     "title": "Seite nicht gefunden",
     "back": "Zur Startseite"
+  },
+  "FailureReason": {
+    "OCR_FAILED": "Der Text in dieser Datei konnte nicht gelesen werden. Versuche ein schärferes Foto oder das Original-PDF.",
+    "ANALYSIS_FAILED": "Die automatische Analyse wurde nicht abgeschlossen. Du kannst den Brief löschen und erneut hochladen.",
+    "ANALYSIS_INVALID_OUTPUT": "Das Analyseergebnis war nicht zuverlässig genug. Du kannst den Brief löschen und erneut hochladen."
   }
 }

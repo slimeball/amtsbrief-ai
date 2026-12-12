@@ -10,7 +10,8 @@
     "retry": "Try again",
     "cancel": "Cancel",
     "languageLabel": "Interface language",
-    "mockBanner": "Demo mode: data comes from a local mock API and is stored only in this browser."
+    "mockBanner": "Demo mode: data comes from a local mock API and is stored only in this browser.",
+    "sessionCheckFailed": "We could not check your sign-in status."
   },
   "Locale": {
     "en": "English",
@@ -23,7 +24,8 @@
     "upload": "Upload letter",
     "login": "Sign in",
     "register": "Create account",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "logoutFailed": "Signing out failed. You are still signed in. Please try again."
   },
   "Home": {
     "title": "Understand your German official letters",
@@ -122,7 +124,8 @@
     "due": "due {date}",
     "required": "required",
     "optional": "optional",
-    "statusAnnouncement": "Status: {status}"
+    "statusAnnouncement": "Status: {status}",
+    "failureDetails": "Technical details"
   },
   "Warnings": {
     "LOW_OCR_CONFIDENCE": "The text was hard to read. Please check the extracted values against the original.",
@@ -184,10 +187,16 @@
     "FILE_REQUIRED": "Please choose a file to upload.",
     "LETTER_NOT_READY": "This letter could not be processed, so no explanation is available.",
     "INTERNAL_ERROR": "The server had a problem. Please try again later.",
+    "NOT_FOUND": "The requested item was not found.",
     "UNKNOWN": "Something went wrong. Please try again."
   },
   "NotFound": {
     "title": "Page not found",
     "back": "Back to start"
+  },
+  "FailureReason": {
+    "OCR_FAILED": "We could not read the text in this file. Try a sharper photo or the original PDF.",
+    "ANALYSIS_FAILED": "The automatic analysis did not finish. You can delete the letter and upload it again.",
+    "ANALYSIS_INVALID_OUTPUT": "The analysis result was not reliable enough to show. You can delete the letter and upload it again."
   }
 }

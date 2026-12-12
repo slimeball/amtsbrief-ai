@@ -1,5 +1,8 @@
 import { ApiErrorCode } from "@amtsbrief/shared";
 import type { useTranslations } from "next-intl";
+import type de from "../../../messages/de.json";
+import type en from "../../../messages/en.json";
+import type zh from "../../../messages/zh.json";
 
 /** Client-side failures that have no API code: network failure and responses that break the contract. */
 export const CLIENT_ERROR_CODES = ["NETWORK_ERROR", "INVALID_RESPONSE"] as const;
@@ -60,3 +63,19 @@ export function translateError(
 ): string {
   return t(errorMessageKey(error));
 }
+
+// Compile-time guard: the "Errors" message namespace of every locale must contain exactly the
+// keys of ErrorMessageKey (every ApiErrorCode + client-only codes + UNKNOWN). Adding a code to
+// @amtsbrief/shared without translating it (or leaving a stale key) fails `pnpm typecheck`.
+type SameKeys<A, B> = [keyof A] extends [keyof B]
+  ? [keyof B] extends [keyof A]
+    ? true
+    : false
+  : false;
+type Expect<T extends true> = T;
+type ErrorMessages = Record<ErrorMessageKey, string>;
+export type ErrorMessagesAreExhaustive = [
+  Expect<SameKeys<typeof en.Errors, ErrorMessages>>,
+  Expect<SameKeys<typeof de.Errors, ErrorMessages>>,
+  Expect<SameKeys<typeof zh.Errors, ErrorMessages>>,
+];
