@@ -67,6 +67,7 @@ const RULES: Rule[] = [
 
 export function maskPii(input: string): MaskResult {
   const counts: MaskResult["counts"] = {};
+  const numbering: Numbering = { byValue: new Map(), next: {} };
   let spans: MaskSpan[] = [];
   let text = input;
   for (const rule of RULES) {
@@ -79,16 +80,17 @@ export function maskPii(input: string): MaskResult {
       const replacement = rule.replace ? rule.replace(match, ...groups) : "[" + rule.kind + "]";
       counts[rule.kind] = (counts[rule.kind] ?? 0) + 1;
       // The replaced part starts after a kept label (rules with groups keep the label prefix).
-      const placeholder = "[" + rule.kind + "]";
-      const kept = replacement.length - placeholder.length;
+      // Numbered per letter ([IBAN_1], [IBAN_2]); the same original value gets the same number.
+      const placeholder = numberedPlaceholder(rule.kind, match, replacement, numbering);
+      const kept = replacement.length - ("[" + rule.kind + "]").length;
       next.push({
         placeholder,
         original: match.slice(kept),
         maskedStart: offset + delta + kept,
         originalStart: 0,
       });
-      delta += replacement.length - match.length;
-      return replacement;
+      delta += kept + placeholder.length - match.length;
+      return replacement.slice(0, kept) + placeholder;
     });
     spans = remapSpans(previous, next);
   }
@@ -113,4 +115,28 @@ function remapSpans(previous: MaskSpan[], current: MaskSpan[]): MaskSpan[] {
     return { ...p, maskedStart: p.maskedStart + shift };
   });
   return [...shifted, ...current].sort((a, b) => a.maskedStart - b.maskedStart);
+}
+
+interface Numbering {
+  byValue: Map<string, string>;
+  next: Partial<Record<PiiKind, number>>;
+}
+
+/** [KIND_n], numbered per kind in order of first appearance; identical values share a number. */
+function numberedPlaceholder(
+  kind: PiiKind,
+  match: string,
+  replacement: string,
+  n: Numbering,
+): string {
+  const kept = replacement.length - (kind.length + 2);
+  const value = match.slice(kept).replace(/\s+/g, "").toUpperCase();
+  const key = kind + ":" + value;
+  const existing = n.byValue.get(key);
+  if (existing) return existing;
+  const num = (n.next[kind] ?? 0) + 1;
+  n.next[kind] = num;
+  const placeholder = "[" + kind + "_" + num + "]";
+  n.byValue.set(key, placeholder);
+  return placeholder;
 }

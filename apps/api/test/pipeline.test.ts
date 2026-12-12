@@ -130,9 +130,9 @@ describe("processing pipeline (mock providers, frozen clock 2026-12-13)", () => 
       ocrConfidence: 90,
     });
     await s.analysis.run({ letterId: letter.id });
-    expect(llm.requests[0]!.user).toContain("[IBAN]");
+    expect(llm.requests[0]!.user).toContain("[IBAN_1]");
     expect(llm.requests[0]!.user).not.toContain("DE89 3704");
-    expect(llm.requests[0]!.user).toContain("Steuernummer [TAX_ID]");
+    expect(llm.requests[0]!.user).toContain("Steuernummer [TAX_ID_1]");
     expect(letter.status).toBe("READY");
   });
 
