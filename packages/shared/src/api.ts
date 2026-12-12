@@ -15,7 +15,9 @@ export const RegisterRequest = z.object({
   password: z.string().min(10).max(128),
   uiLocale: UiLocale.optional(),
 });
+export type RegisterRequest = z.infer<typeof RegisterRequest>;
 export const LoginRequest = z.object({ email: z.string().email(), password: z.string().min(1) });
+export type LoginRequest = z.infer<typeof LoginRequest>;
 
 export const LetterSummaryDto = z.object({
   id: z.string().uuid(),
@@ -43,6 +45,10 @@ export const LetterListResponse = z.object({
   items: z.array(LetterSummaryDto),
   nextCursor: z.string().nullable(),
 });
+
+/** 202 body of GET /letters/:id/explanations/:lang while not ready yet. */
+export const GeneratingResponse = z.object({ status: z.literal("GENERATING") });
+export type GeneratingResponse = z.infer<typeof GeneratingResponse>;
 
 export const ApiErrorCode = z.enum([
   "VALIDATION_ERROR",
@@ -73,5 +79,5 @@ export type ApiError = z.infer<typeof ApiError>;
 export const UPLOAD_LIMITS = {
   maxBytes: 10 * 1024 * 1024,
   maxPages: 5,
-  mimeTypes: ["application/pdf", "image/jpeg", "image/png", "image/heic"] as const,
+  mimeTypes: ["application/pdf", "image/jpeg", "image/png", "image/heic", "image/heif"] as const,
 } as const;

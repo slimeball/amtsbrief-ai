@@ -14,7 +14,7 @@ it in plain language and tells the user **what to do and by when**.
 | ID  | Feature                                                                                    | Owner    |
 | --- | ------------------------------------------------------------------------------------------ | -------- |
 | F1  | Sign up / sign in / sign out (email + password)                                            | api, web |
-| F2  | Upload a letter (PDF, JPG, PNG, HEIC; camera capture on mobile web)                        | api, web |
+| F2  | Upload a letter (PDF, JPG, PNG, HEIC/HEIF; camera capture on mobile web)                   | api, web |
 | F3  | OCR (Tesseract `deu`), async job                                                           | api      |
 | F4  | AI structured analysis validated by `LetterAnalysis` JSON Schema                           | api      |
 | F5  | Explanation in **en / zh / de-simple** (user picks; switchable on detail page)             | api, web |
@@ -46,7 +46,7 @@ Sign in → Upload → [status: UPLOADED → OCR_PROCESSING → ANALYZING → RE
 
 ### F2 Upload
 
-- AC2.1 Accepts PDF/JPG/PNG/HEIC up to **10 MB**, max 5 pages; else 415 `UNSUPPORTED_TYPE` / 413 `FILE_TOO_LARGE` / 422 `TOO_MANY_PAGES` with a clear message. Page count is checked at upload for PDFs and before OCR for multi-frame images.
+- AC2.1 Accepts PDF/JPG/PNG/HEIC/HEIF up to **10 MB**, max 5 pages; else 415 `UNSUPPORTED_TYPE` / 413 `FILE_TOO_LARGE` / 422 `TOO_MANY_PAGES` with a clear message. Page count is checked at upload for PDFs and before OCR for multi-frame images.
 - AC2.2 MIME type checked by magic bytes, not file extension.
 - AC2.3 File stored in S3-compatible storage under `users/{userId}/letters/{letterId}/original.{ext}`; never public.
 - AC2.4 Response returns within 1 s with `status=UPLOADED`; processing is async (BullMQ).
