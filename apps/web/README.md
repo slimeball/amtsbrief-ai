@@ -21,15 +21,16 @@ pnpm --filter @amtsbrief/web dev:mock     # http://localhost:3000, sign in as de
 API_PROXY_TARGET=http://localhost:4000 pnpm --filter @amtsbrief/web dev
 ```
 
-| Script      | What it does                                         |
-| ----------- | ---------------------------------------------------- |
-| `dev`       | Next dev server on :3000                             |
-| `dev:mock`  | Same, with `NEXT_PUBLIC_API_MOCKING=enabled`         |
-| `build`     | Production build (`output: "standalone"` for Docker) |
-| `start`     | Serve the production build on :3000                  |
-| `typecheck` | `next typegen && tsc --noEmit`                       |
-| `lint`      | ESLint (repo baseline + next + jsx-a11y)             |
-| `test`      | Vitest component/unit tests incl. axe checks         |
+| Script      | What it does                                                        |
+| ----------- | ------------------------------------------------------------------- |
+| `dev`       | Next dev server on :3000                                            |
+| `dev:mock`  | Same, with `NEXT_PUBLIC_API_MOCKING=enabled`                        |
+| `build`     | Production build (`output: "standalone"` for Docker)                |
+| `start`     | Serve the standalone production build on :3000 (`PORT`, `HOSTNAME`) |
+| `postbuild` | Copies `.next/static` and `public` into the standalone output       |
+| `typecheck` | `next typegen && tsc --noEmit`                                      |
+| `lint`      | ESLint (repo baseline + next + jsx-a11y)                            |
+| `test`      | Vitest component/unit tests incl. axe checks                        |
 
 ## Environment
 
@@ -88,3 +89,37 @@ failed submits, `aria-live` status announcements while polling, urgency shown wi
 keyboard-operable upload (visually hidden but focusable `<input type="file">`, plus a camera button on touch devices),
 source quotes revealed on hover/focus and exposed as the item's accessible description, native `<dialog>` for delete
 confirmation. Component tests run axe (contrast is checked in Playwright, since jsdom can't compute colours).
+
+## Production / standalone
+
+`next.config.ts` uses `output: "standalone"`, and `next start` refuses that mode (warning, and it is not the
+standalone server). So `pnpm --filter @amtsbrief/web start` runs `scripts/start-standalone.mjs`, which starts
+`.next/standalone/apps/web/server.js`. The standalone output does not contain static assets, so `postbuild`
+(`scripts/prepare-standalone.mjs`) copies `.next/static` → `.next/standalone/apps/web/.next/static` and
+`public` → `.next/standalone/apps/web/public`.
+
+Environment: `PORT` (default 3000), `HOSTNAME` (default `0.0.0.0`), plus the runtime variables above.
+
+**Bind host must match the access host.** With `HOSTNAME=127.0.0.1`, opening `http://localhost:3000/login`
+redirect-loops (the locale middleware redirects to `http://localhost:…`, which is served as a different host and
+redirects again). Leave `HOSTNAME` unset (`0.0.0.0`, reachable as both `localhost` and `127.0.0.1`), or use the
+same name in the URL that you bound to. In containers `0.0.0.0` is required anyway.
+
+### Dockerfile (recommended; Dockerfiles are owned by brief-qa)
+
+```dockerfile
+# build stage (repo root as context)
+RUN pnpm install --frozen-lockfile
+RUN pnpm --filter @amtsbrief/web build          # runs postbuild: copies static + public into standalone
+
+# runtime stage
+ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
+COPY --from=build /repo/apps/web/.next/standalone ./          # includes apps/web/server.js + node_modules
+# If postbuild did not run, copy these two explicitly:
+# COPY --from=build /repo/apps/web/.next/static ./apps/web/.next/static
+# COPY --from=build /repo/apps/web/public ./apps/web/public
+EXPOSE 3000
+CMD ["node", "apps/web/server.js"]
+```
+
+Set `API_PROXY_TARGET` (and `S3_PUBLIC_ENDPOINT` for the CSP) at container start, not build time.
