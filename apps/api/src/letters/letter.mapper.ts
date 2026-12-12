@@ -1,3 +1,4 @@
+import type { FailureReason } from "@amtsbrief/shared";
 import type {
   LetterAnalysis,
   LetterCategory,
@@ -24,7 +25,7 @@ export function toSummary(l: Letter): LetterSummaryDto {
 export function toDetail(l: Letter & { analysis: Analysis | null }): LetterDetailDto {
   return {
     ...toSummary(l),
-    failureReason: l.failureReason,
+    failureReason: l.failureReason as FailureReason | null,
     mimeType: l.mimeType,
     pageCount: l.pageCount,
     ocrText: l.ocrText,
