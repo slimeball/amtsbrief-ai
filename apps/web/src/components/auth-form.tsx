@@ -15,7 +15,6 @@ type Mode = "login" | "register";
 type FieldErrors = Partial<Record<"email" | "password", string>>;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MOCKING = process.env.NEXT_PUBLIC_API_MOCKING === "enabled";
 
 export function AuthForm({ mode }: { mode: Mode }) {
   const t = useTranslations("Auth");
@@ -149,7 +148,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           {mode === "login" ? t("toRegister") : t("toLogin")}
         </Link>
       </p>
-      {MOCKING && mode === "login" && (
+      {process.env.NEXT_PUBLIC_API_MOCKING === "enabled" && mode === "login" && (
         <p className="mt-4 text-sm text-muted-foreground">
           {t("demoHint", { email: "demo@example.com", password: "demo-password" })}
         </p>

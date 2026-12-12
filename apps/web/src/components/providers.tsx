@@ -6,8 +6,6 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ApiRequestError, isSessionExpired } from "@/lib/api/errors";
 import { queryKeys } from "@/lib/api/queries";
 
-const MOCKING_ENABLED = process.env.NEXT_PUBLIC_API_MOCKING === "enabled";
-
 function makeQueryClient() {
   // UNAUTHENTICATED anywhere => mark the user signed out; <RequireAuth> then redirects to /login.
   const onError = (error: unknown) => {
@@ -29,6 +27,20 @@ function makeQueryClient() {
   return client;
 }
 
+const MOCKING_ENABLED = process.env.NEXT_PUBLIC_API_MOCKING === "enabled";
+
+/**
+ * NEXT_PUBLIC_API_MOCKING is inlined at build time, so without it the condition below is the
+ * constant `false` and the bundler drops the dynamic import: the MSW mock, its fixtures and the
+ * demo credentials never reach a normal production build.
+ */
+function startMocking(): Promise<void> {
+  if (process.env.NEXT_PUBLIC_API_MOCKING === "enabled") {
+    return import("@/mocks/browser").then(({ startMockWorker }) => startMockWorker());
+  }
+  return Promise.resolve();
+}
+
 /** Holds rendering until the MSW worker intercepts requests (only when mocking is enabled). */
 function MockGate({ children }: { children: ReactNode }) {
   const t = useTranslations("Common");
@@ -37,11 +49,9 @@ function MockGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!MOCKING_ENABLED) return;
     let cancelled = false;
-    import("@/mocks/browser")
-      .then(({ startMockWorker }) => startMockWorker())
-      .then(() => {
-        if (!cancelled) setReady(true);
-      });
+    void startMocking().then(() => {
+      if (!cancelled) setReady(true);
+    });
     return () => {
       cancelled = true;
     };

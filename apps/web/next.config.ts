@@ -7,17 +7,13 @@ const dirname = path.dirname(fileURLToPath(import.meta.url));
 const sharedSrc = path.resolve(dirname, "../../packages/shared/src/index.ts");
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
-/**
- * The browser always talks to the same-origin path /api/v1 so the httpOnly
- * `ab_session` cookie stays first-party. In dev/docker the request is proxied
- * to the NestJS API when API_PROXY_TARGET is set (e.g. http://localhost:4000).
- */
-const apiProxyTarget = process.env.API_PROXY_TARGET;
-
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   output: "standalone",
   poweredByHeader: false,
+  // Always define the flag at build time so `process.env.NEXT_PUBLIC_API_MOCKING === "enabled"` folds to
+  // a constant and the MSW mock + demo credentials are tree-shaken out unless explicitly enabled.
+  env: { NEXT_PUBLIC_API_MOCKING: process.env.NEXT_PUBLIC_API_MOCKING ?? "disabled" },
   transpilePackages: ["@amtsbrief/shared"],
   webpack(config) {
     // Consume @amtsbrief/shared from source (it uses NodeNext-style ".js" imports).
@@ -25,9 +21,19 @@ const nextConfig: NextConfig = {
     config.resolve.extensionAlias = { ".js": [".ts", ".tsx", ".js"] };
     return config;
   },
-  async rewrites() {
-    if (!apiProxyTarget) return [];
-    return [{ source: "/api/v1/:path*", destination: `${apiProxyTarget}/api/v1/:path*` }];
+  async headers() {
+    // Static headers. The Content-Security-Policy is set per request in src/middleware.ts.
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Permissions-Policy", value: "microphone=(), geolocation=()" },
+        ],
+      },
+    ];
   },
 };
 
