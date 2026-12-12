@@ -3,13 +3,17 @@
   "private": true,
   "packageManager": "pnpm@9.12.0",
   "scripts": {
-    "build": "pnpm -r build",
-    "test": "pnpm -r test",
-    "lint": "pnpm -r lint",
-    "typecheck": "pnpm -r typecheck",
+    "build": "pnpm -r --if-present build",
+    "test": "pnpm -r --if-present test",
+    "lint": "pnpm -r --if-present lint",
+    "typecheck": "pnpm -r --if-present typecheck",
     "lint:root": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "e2e": "pnpm --filter @amtsbrief/e2e e2e",
+    "e2e:list": "pnpm --filter @amtsbrief/e2e e2e:list",
+    "infra:up": "docker compose up -d --wait postgres redis minio && docker compose up minio-init",
+    "infra:down": "docker compose down"
   },
   "engines": {
     "node": ">=20"
