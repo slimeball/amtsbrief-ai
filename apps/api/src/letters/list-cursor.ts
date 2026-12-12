@@ -1,4 +1,5 @@
 import { HttpStatus } from "@nestjs/common";
+import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { AppError } from "../common/app-error.js";
 
@@ -19,16 +20,23 @@ export function encodeCursor(c: ListCursor): string {
   return Buffer.from(JSON.stringify(c)).toString("base64url");
 }
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const CursorSchema = z.object({
+  d: z
+    .string()
+    .regex(ISO_DATE)
+    .refine((v) => !Number.isNaN(Date.parse(v + "T00:00:00Z")))
+    .nullable(),
+  c: z.string().refine((v) => !Number.isNaN(Date.parse(v))),
+  i: z.string().uuid(),
+});
+
 export function decodeCursor(raw: string): ListCursor {
   try {
-    const c = JSON.parse(Buffer.from(raw, "base64url").toString("utf8")) as Partial<ListCursor>;
-    if (
-      typeof c.c === "string" &&
-      typeof c.i === "string" &&
-      (c.d === null || typeof c.d === "string")
-    ) {
-      return { d: c.d, c: c.c, i: c.i };
-    }
+    const parsed = CursorSchema.safeParse(
+      JSON.parse(Buffer.from(raw, "base64url").toString("utf8")),
+    );
+    if (parsed.success) return parsed.data;
   } catch {
     /* fall through */
   }
