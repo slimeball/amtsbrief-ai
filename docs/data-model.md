@@ -4,7 +4,10 @@ Owner: brief-pm. `apps/api/prisma/schema.prisma` must match this file; changes g
 
 ```prisma
 generator client { provider = "prisma-client-js" }
-datasource db { provider = "postgresql"; url = env("DATABASE_URL") }
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
 
 enum Locale        { en zh de }
 enum ExplainLang   { en zh de_simple }
@@ -74,3 +77,8 @@ Notes
 - `onDelete: Cascade` everywhere under `User`/`Letter` so GDPR deletion is one row delete + one storage delete.
 - Sessions are stateless JWT in v1 (no Session table). Revocation list arrives in v2.
 - Money is stored inside `Analysis.data` as integer cents.
+
+## Derived-field rules
+
+- `Letter.nextDeadline` = earliest deadline that is today or later; if all deadlines are past, the most recent past one; `null` if none.
+- "Retries 3×" (AC3.3) = 4 attempts in total (1 + 3 retries).

@@ -61,7 +61,7 @@ Sign in → Upload → [status: UPLOADED → OCR_PROCESSING → ANALYZING → RE
 
 - AC4.1 LLM output **must validate** against `LetterAnalysisSchema` (`packages/shared`). Invalid → one repair retry → else FAILED.
 - AC4.2 Extracts: sender authority + category, letter date, reference number (Aktenzeichen / Steuernummer), deadlines (ISO date + what is due), amounts (EUR, cents as integer), urgency (`LOW|MEDIUM|HIGH|CRITICAL`), action items.
-- AC4.3 Every extracted deadline/amount carries a `sourceQuote` copied verbatim from the OCR text (anti-hallucination; UI shows it on hover/focus).
+- AC4.3 Every extracted deadline/amount carries a `sourceQuote` copied verbatim from the OCR text (anti-hallucination; UI shows it on hover/focus). A quote passes if it is found verbatim in either the raw OCR text or the PII-masked text sent to the LLM.
 - AC4.4 PII minimisation: before sending to the LLM, IBANs, tax IDs and birth dates are masked (`[IBAN]`, `[TAX_ID]`…) unless needed for extraction; masking is unit-tested.
 - AC4.5 Urgency rules: deadline ≤ 7 days or category `ENFORCEMENT`/`RESIDENCE` with deadline → at least HIGH; past deadline → CRITICAL.
 

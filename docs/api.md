@@ -9,6 +9,11 @@ Auth: httpOnly cookie `ab_session`. Request/response types are exported from `@a
 { "error": { "code": "LETTER_NOT_FOUND", "message": "Human readable", "details": {} } }
 ```
 
+`code` is the `ApiErrorCode` enum in `@amtsbrief/shared`:
+`VALIDATION_ERROR` 400 · `UNAUTHENTICATED` 401 · `INVALID_CREDENTIALS` 401 · `LETTER_NOT_FOUND` 404 ·
+`EMAIL_TAKEN` 409 · `LETTER_NOT_READY` 409 · `FILE_TOO_LARGE` 413 · `UNSUPPORTED_TYPE` 415 ·
+`FILE_REQUIRED` 400 · `TOO_MANY_PAGES` 422 · `RATE_LIMITED` 429 · `INTERNAL_ERROR` 500
+
 ## Auth
 
 | Method | Path             | Body                             | Success             | Errors                         |
@@ -54,3 +59,4 @@ Clients poll `GET /letters/:id` every 2 s while `status ∉ {READY, FAILED}` (SS
 Served at the **root**, outside `/api/v1`, so container/LB probes don't depend on API versioning.
 
 `GET /health` → 200 `{ status: "ok", db: "ok", redis: "ok", storage: "ok" }` (unauthenticated).
+If any dependency is down → 503 `{ status: "degraded", db, redis, storage }` with each value `"ok" | "down"`.
