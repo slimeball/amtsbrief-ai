@@ -33,11 +33,32 @@ API_PROXY_TARGET=http://localhost:4000 pnpm --filter @amtsbrief/web dev
 
 ## Environment
 
-| Variable                   | Default    | Purpose                                                        |
-| -------------------------- | ---------- | -------------------------------------------------------------- |
-| `NEXT_PUBLIC_API_BASE_URL` | `/api/v1`  | Base path the browser calls                                    |
-| `API_PROXY_TARGET`         | –          | If set, `/api/v1/*` is rewritten to this origin (e.g. the API) |
-| `NEXT_PUBLIC_API_MOCKING`  | `disabled` | `enabled` starts the MSW worker (`src/mocks`)                  |
+| Variable                   | When    | Default                 | Purpose                                                                                             |
+| -------------------------- | ------- | ----------------------- | --------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_API_BASE_URL` | build   | `/api/v1`               | Base path the browser calls                                                                         |
+| `API_PROXY_TARGET`         | runtime | –                       | Origin the built-in `/api/v1/**` proxy forwards to (e.g. `http://api:4000`)                         |
+| `S3_PUBLIC_ENDPOINT`       | runtime | `http://localhost:9000` | Origin of presigned file URLs; added to CSP `img-src` (`NEXT_PUBLIC_S3_PUBLIC_ORIGIN` also works)   |
+| `NEXT_PUBLIC_API_MOCKING`  | build   | `disabled`              | `enabled` bundles the MSW worker (`src/mocks`) and demo credentials; otherwise they are tree-shaken |
+
+### Runtime API proxy (containers)
+
+The browser only talks to same-origin `/api/v1`, so the httpOnly `ab_session` cookie stays first-party.
+`src/app/api/v1/[...path]/route.ts` forwards those requests to `API_PROXY_TARGET`, **read on every request** — one
+built image works in any environment (Next `rewrites` would freeze the target at build time). Uploads are streamed,
+the `302` of `GET /letters/:id/file` and all `Set-Cookie` headers are passed through. Without a target it answers
+`502 INTERNAL_ERROR`.
+
+```bash
+docker run -e API_PROXY_TARGET=http://api:4000 -e S3_PUBLIC_ENDPOINT=https://files.example.eu -p 3000:3000 amtsbrief-web
+```
+
+### Security headers
+
+`src/middleware.ts` sets a per-request `Content-Security-Policy` (`default-src 'self'`, `frame-ancestors 'none'`,
+`object-src 'none'`, `img-src` = self + data/blob + the S3 origin; `unsafe-eval` and websockets only in dev).
+`next.config.ts` adds `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY` and
+`Permissions-Policy`. Scripts still need `'unsafe-inline'` for Next's bootstrap snippets; a nonce-based policy would
+make every page dynamic (tracked as a follow-up). `public/mockServiceWorker.js` is a static MSW file and is shipped but inert unless mocking is enabled.
 
 ## Structure
 
