@@ -59,7 +59,8 @@ describe("error codes from apps/api", () => {
     [400, "FILE_REQUIRED", "FILE_REQUIRED"],
     [409, "LETTER_NOT_READY", "LETTER_NOT_READY"],
     [500, "INTERNAL_ERROR", "INTERNAL_ERROR"],
-    [404, "NOT_FOUND", "LETTER_NOT_FOUND"],
+    [404, "NOT_FOUND", "NOT_FOUND"],
+    [404, "SOMETHING_NEW", "LETTER_NOT_FOUND"],
     [418, "TEAPOT", "UNKNOWN"],
   ])("%i %s -> %s", (status, code, key) => {
     expect(errorMessageKey(new ApiRequestError(status, code, "x"))).toBe(key);

@@ -9,6 +9,7 @@ const EXTENSIONS: Record<string, (typeof UPLOAD_LIMITS.mimeTypes)[number]> = {
   jpeg: "image/jpeg",
   png: "image/png",
   heic: "image/heic",
+  heif: "image/heif",
 };
 
 /** Value for the <input accept> attribute. */
