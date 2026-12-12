@@ -82,6 +82,21 @@ Test file paths are relative to the repo root. Unit/integration tests live next 
 - Status values, explanation languages and upload limits are imported from `@amtsbrief/shared` (`LetterStatus`, `ExplainLang`, `UPLOAD_LIMITS`) in `e2e/tests/support/contract.ts`; do not hard-code them in specs. State machine: `UPLOADED → OCR_PROCESSING → ANALYZING → READY | FAILED`. Processing is async without a job id; clients poll `GET /letters/:id` every 2 s.
 - The pipeline spec records the statuses seen while polling and asserts only forward transitions ending in `READY`, and that the analysis matches the sample's expected sender, urgency, deadline dates and amounts.
 - `/health` is served at the **root** (`GET /health`), outside `/api/v1`.
+- The API must boot even when Redis/DB/storage are down; `/health` then answers 503 `{ status: "degraded", db, redis, storage }` with each value `"ok" | "down"` (smoke-tested by `apps/api/scripts/smoke.sh`).
+- Error codes come from the shared `ApiErrorCode` enum. Unknown routes → 404 `NOT_FOUND`; a missing (or other user's) letter → 404 `LETTER_NOT_FOUND`. Covered by `e2e/tests/api/letters.spec.ts`.
+- Explanation status table (docs/api.md), covered by `e2e/tests/api/letters.spec.ts` ("explanation status table"):
+
+  | Letter status                               | Explanation cached?  | Response                |
+  | ------------------------------------------- | -------------------- | ----------------------- |
+  | `UPLOADED` / `OCR_PROCESSING` / `ANALYZING` | –                    | 202 `GENERATING`        |
+  | `READY`                                     | yes                  | 200 `LetterExplanation` |
+  | `READY`                                     | no (being generated) | 202 `GENERATING`        |
+  | `FAILED`                                    | –                    | 409 `LETTER_NOT_READY`  |
+
+  409 means "will never succeed, stop polling"; 202 means "poll again".
+
+- Malformed list cursors must yield 400 `VALIDATION_ERROR`, never 500 (`letters.spec.ts`).
+- Web happy-path specs share one browser context for the whole journey, because the web app's mock mode keeps its mock DB in `localStorage`.
 - The happy-path upload step expects the status badge to expose the raw status as `data-status` (e.g. `data-status="READY"`), because the visible text is translated.
 - Auth: JWT in the httpOnly cookie `ab_session`. Data is kept until the user deletes the letter; `FAILED` letters are auto-purged after 30 days (spec §7).
 

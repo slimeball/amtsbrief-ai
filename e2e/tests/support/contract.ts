@@ -1,4 +1,6 @@
+import type { Page } from "@playwright/test";
 import {
+  ApiErrorCode,
   ExplainLang,
   LetterStatus,
   UPLOAD_LIMITS,
@@ -12,7 +14,13 @@ import {
  *
  * Domain enums and limits come from @amtsbrief/shared (the source of truth), never hard-coded here.
  */
-export { UPLOAD_LIMITS };
+export { ApiErrorCode, UPLOAD_LIMITS };
+
+/**
+ * Alerts inside <main> only: Next.js' route announcer also has role="alert" and would otherwise match
+ * (strict-mode violation / false positives).
+ */
+export const mainAlert = (page: Page) => page.getByRole("main").getByRole("alert");
 
 /** Letter status state machine: UPLOADED -> OCR_PROCESSING -> ANALYZING -> READY | FAILED. */
 export const STATUS = LetterStatus.enum;

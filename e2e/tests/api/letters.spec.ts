@@ -11,6 +11,7 @@ import {
 } from "../support/env";
 import { LetterDetailDto, LetterSummaryDto, type LetterAnalysis } from "@amtsbrief/shared";
 import {
+  ApiErrorCode,
   IN_PROGRESS_STATUSES,
   STATUS,
   TINY_PNG,
@@ -18,13 +19,30 @@ import {
   blankPdf,
 } from "../support/contract";
 
-async function signedIn(): Promise<APIRequestContext> {
-  const ctx = await request.newContext();
-  const u = freshUser();
-  const reg = await ctx.post(`${API_URL}/auth/register`, { data: u });
-  expect(reg.status()).toBe(201); // register also sets the session cookie per docs/api.md
-  return ctx;
+/**
+ * Registration is rate limited (10/min per IP, docs/api.md), so the specs share two accounts per run:
+ * "alice" owns the letters, "bob" is the other tenant for the IDOR checks. Each test uploads its own
+ * letters, so sharing the account does not couple tests.
+ */
+const sessions = new Map<string, Promise<APIRequestContext>>();
+function signedIn(who: "alice" | "bob" = "alice"): Promise<APIRequestContext> {
+  let session = sessions.get(who);
+  if (!session) {
+    session = (async () => {
+      const ctx = await request.newContext();
+      const reg = await ctx.post(`${API_URL}/auth/register`, { data: freshUser() });
+      expect(reg.status()).toBe(201); // register also sets the session cookie per docs/api.md
+      return ctx;
+    })();
+    sessions.set(who, session);
+  }
+  return session;
 }
+
+test.afterAll(async () => {
+  await Promise.all([...sessions.values()].map(async (s) => (await s).dispose()));
+  sessions.clear();
+});
 const png = (name = "letter.png") => ({ file: { name, mimeType: "image/png", buffer: TINY_PNG } });
 
 test.describe("API: letters (F2, F9, AC1.4)", () => {
@@ -39,7 +57,6 @@ test.describe("API: letters (F2, F9, AC1.4)", () => {
     const body = LetterSummaryDto.parse(await res.json()); // response matches the shared DTO
     expect(body.status).toBe(STATUS.UPLOADED);
     expect(body.id).toMatch(/^[0-9a-f-]{36}$/);
-    await ctx.dispose();
   });
 
   test("AC2.1 PDF with more than 5 pages -> 422 TOO_MANY_PAGES", async () => {
@@ -55,7 +72,6 @@ test.describe("API: letters (F2, F9, AC1.4)", () => {
     });
     expect(res.status()).toBe(422);
     expect((await res.json()).error.code).toBe("TOO_MANY_PAGES");
-    await ctx.dispose();
   });
 
   test("AC2.2 MIME is sniffed from magic bytes, not the extension (text named .pdf -> 415)", async () => {
@@ -71,7 +87,6 @@ test.describe("API: letters (F2, F9, AC1.4)", () => {
     });
     expect(res.status()).toBe(415);
     expect((await res.json()).error.code).toBe("UNSUPPORTED_TYPE");
-    await ctx.dispose();
   });
 
   test("AC2.1 unsupported type -> 415 UNSUPPORTED_TYPE", async () => {
@@ -80,7 +95,6 @@ test.describe("API: letters (F2, F9, AC1.4)", () => {
       multipart: { file: { name: "a.txt", mimeType: "text/plain", buffer: Buffer.from("hello") } },
     });
     expect(res.status()).toBe(415);
-    await ctx.dispose();
   });
 
   test("AC2.1 file > 10 MB -> 413 FILE_TOO_LARGE", async () => {
@@ -91,12 +105,11 @@ test.describe("API: letters (F2, F9, AC1.4)", () => {
     });
     expect(res.status()).toBe(413);
     expect((await res.json()).error.code).toBe("FILE_TOO_LARGE");
-    await ctx.dispose();
   });
 
   test("AC1.4 another user's letter is 404 (not 403) for read, file, explanation and delete", async () => {
     const owner = await signedIn();
-    const other = await signedIn();
+    const other = await signedIn("bob");
     const { id } = await (await owner.post(`${API_URL}/letters`, { multipart: png() })).json();
     for (const [method, path] of [
       ["GET", `/letters/${id}`],
@@ -108,8 +121,6 @@ test.describe("API: letters (F2, F9, AC1.4)", () => {
       expect(res.status(), `${method} ${path}`).toBe(404);
     }
     expect((await owner.get(`${API_URL}/letters/${id}`)).status()).toBe(200); // still intact for the owner
-    await owner.dispose();
-    await other.dispose();
   });
 
   test("AC2.3 /file is a 302 to a short-lived presigned URL, never a public object", async () => {
@@ -121,7 +132,77 @@ test.describe("API: letters (F2, F9, AC1.4)", () => {
     expect(location).toMatch(/X-Amz-(Signature|Expires)/i);
     const anonymousBucketRead = await (await request.newContext()).get(location.split("?")[0]);
     expect(anonymousBucketRead.status()).toBeGreaterThanOrEqual(400); // unsigned URL must be refused
-    await ctx.dispose();
+  });
+
+  test("unknown route -> 404 NOT_FOUND; missing letter -> 404 LETTER_NOT_FOUND (docs/api.md)", async () => {
+    const ctx = await signedIn();
+    const route = await ctx.get(`${API_URL}/definitely-not-a-route`);
+    expect(route.status()).toBe(404);
+    expect((await route.json()).error.code).toBe(ApiErrorCode.enum.NOT_FOUND);
+    const letter = await ctx.get(`${API_URL}/letters/00000000-0000-4000-8000-000000000000`);
+    expect(letter.status()).toBe(404);
+    expect((await letter.json()).error.code).toBe(ApiErrorCode.enum.LETTER_NOT_FOUND);
+  });
+
+  test("malformed cursor -> 400 VALIDATION_ERROR (never 500)", async () => {
+    const ctx = await signedIn();
+    const bad = Buffer.from(JSON.stringify({ d: null, c: "garbage", i: "not-a-uuid" })).toString(
+      "base64url",
+    );
+    const res = await ctx.get(`${API_URL}/letters?cursor=${bad}`);
+    expect(res.status()).toBe(400);
+    expect((await res.json()).error.code).toBe(ApiErrorCode.enum.VALIDATION_ERROR);
+  });
+
+  test("explanation status table: 202 GENERATING until READY, then 200; 409 LETTER_NOT_READY only for FAILED", async () => {
+    test.setTimeout(120_000);
+    const ctx = await signedIn();
+    const upload = async (name: string) =>
+      LetterSummaryDto.parse(
+        await (
+          await ctx.post(`${API_URL}/letters`, {
+            multipart: { file: { name, mimeType: "image/png", buffer: TINY_PNG } },
+          })
+        ).json(),
+      ).id;
+
+    // Not READY yet (mock pipeline is fast, so this only asserts the contract if we catch it in time).
+    const okId = await upload("finanzamt-fabricated-01.png");
+    const first = await ctx.get(`${API_URL}/letters/${okId}/explanations/en`);
+    expect([200, 202]).toContain(first.status()); // never 409 while the letter is still processing
+    if (first.status() === 202) expect(await first.json()).toEqual({ status: "GENERATING" });
+    await expect
+      .poll(async () => (await ctx.get(`${API_URL}/letters/${okId}/explanations/en`)).status(), {
+        timeout: 60_000,
+        intervals: [1000, 2000],
+      })
+      .toBe(200);
+    const body = await (await ctx.get(`${API_URL}/letters/${okId}/explanations/en`)).json();
+    expect(body.language).toBe("en");
+
+    // A language that has not been generated yet: 202 first (READY letter, generation in flight), then 200.
+    const zh = await ctx.get(`${API_URL}/letters/${okId}/explanations/zh`);
+    expect([200, 202]).toContain(zh.status());
+    await expect
+      .poll(async () => (await ctx.get(`${API_URL}/letters/${okId}/explanations/zh`)).status(), {
+        timeout: 30_000,
+        intervals: [500, 1000],
+      })
+      .toBe(200);
+
+    // FAILED letter (mock OCR hook: file name contains "fail"; 4 attempts with backoff ~35 s) -> 409, "stop polling".
+    const failedId = await upload("fail-test.png");
+    await expect
+      .poll(
+        async () =>
+          LetterDetailDto.parse(await (await ctx.get(`${API_URL}/letters/${failedId}`)).json())
+            .status,
+        { timeout: 90_000, intervals: [2000] },
+      )
+      .toBe(STATUS.FAILED);
+    const res = await ctx.get(`${API_URL}/letters/${failedId}/explanations/en`);
+    expect(res.status()).toBe(409);
+    expect((await res.json()).error.code).toBe(ApiErrorCode.enum.LETTER_NOT_READY);
   });
 
   test("AC9.1/AC9.2 DELETE -> 204, then 404 and gone from the list", async () => {
@@ -132,7 +213,6 @@ test.describe("API: letters (F2, F9, AC1.4)", () => {
     const list = await (await ctx.get(`${API_URL}/letters`)).json();
     expect(list.items.map((l: { id: string }) => l.id)).not.toContain(id);
     // Storage-object absence is asserted in the api integration test (needs S3 client), see docs/testing.md.
-    await ctx.dispose();
   });
 
   test("AC4.2/AC4.3 mock pipeline goes UPLOADED -> ... -> READY and matches the sample's expected analysis", async () => {
@@ -187,6 +267,5 @@ test.describe("API: letters (F2, F9, AC1.4)", () => {
       expect(item.sourceQuote.length).toBeGreaterThan(0);
       expect(detail.ocrText).toContain(item.sourceQuote); // verbatim, AC4.3
     }
-    await ctx.dispose();
   });
 });

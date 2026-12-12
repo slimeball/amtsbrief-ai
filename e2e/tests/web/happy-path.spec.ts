@@ -1,5 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { ApiErrorCode } from "@amtsbrief/shared";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import {
+  API_URL,
   APP_READY,
   NOT_READY_REASON,
   SAMPLE_LETTER,
@@ -14,6 +16,10 @@ import { expectNoSeriousA11yViolations } from "../support/a11y";
  * Journey per docs/v1-spec.md: register -> upload -> READY -> detail (deadline/amount + sourceQuote)
  * -> switch explanation language -> delete. One ordered journey sharing a page/session.
  * Mock OCR/LLM providers are expected (OCR_PROVIDER=mock, LLM_PROVIDER=mock).
+ *
+ * All steps share ONE browser context/page (created in beforeAll): in the web app's mock mode the mock DB
+ * lives in browser localStorage, which a fresh per-test context would lose; with the real API the session
+ * cookie is shared the same way.
  */
 test.describe.serial("happy path (F1, F2, F5, F6, F7, F9)", () => {
   test.fixme(!APP_READY, NOT_READY_REASON);
@@ -21,10 +27,19 @@ test.describe.serial("happy path (F1, F2, F5, F6, F7, F9)", () => {
 
   const user = freshUser();
   let detailUrl = "";
+  let context: BrowserContext;
+  let page: Page;
 
-  test("AC1.1/AC1.2 register and land on the letter list (empty state with upload CTA, AC6.2)", async ({
-    page,
-  }) => {
+  test.beforeAll(async ({ browser }) => {
+    context = await browser.newContext();
+    page = await context.newPage();
+  });
+
+  test.afterAll(async () => {
+    await context?.close();
+  });
+
+  test("AC1.1/AC1.2 register and land on the letter list (empty state with upload CTA, AC6.2)", async () => {
     await page.goto(routes.register);
     await page.getByLabel(/email/i).fill(user.email);
     await page.getByLabel(/password/i).fill(user.password);
@@ -34,7 +49,7 @@ test.describe.serial("happy path (F1, F2, F5, F6, F7, F9)", () => {
     await expectNoSeriousA11yViolations(page, "letter list (empty)");
   });
 
-  test("login works with the new credentials", async ({ page }) => {
+  test("login works with the new credentials", async () => {
     await page.goto(routes.login);
     await page.getByLabel(/email/i).fill(user.email);
     await page.getByLabel(/password/i).fill(user.password);
@@ -42,9 +57,7 @@ test.describe.serial("happy path (F1, F2, F5, F6, F7, F9)", () => {
     await expect(page).toHaveURL(new RegExp(routes.list));
   });
 
-  test("AC2.x upload the fabricated letter and wait for status READY (AC2.4, NFR < 60 s)", async ({
-    page,
-  }) => {
+  test("AC2.x upload the fabricated letter and wait for status READY (AC2.4, NFR < 60 s)", async () => {
     await page.goto(routes.upload);
     await expectNoSeriousA11yViolations(page, "upload page");
     await page.locator('input[type="file"]').setInputFiles(SAMPLE_LETTER);
@@ -59,9 +72,7 @@ test.describe.serial("happy path (F1, F2, F5, F6, F7, F9)", () => {
     );
   });
 
-  test("AC4.3/AC6.1/AC7.x detail shows deadline, amount, sourceQuote, urgency and disclaimer", async ({
-    page,
-  }) => {
+  test("AC4.3/AC6.1/AC7.x detail shows deadline, amount, sourceQuote, urgency and disclaimer", async () => {
     await page.goto(detailUrl);
     await expect(page.getByTestId(testIds.deadlineItem).first()).toBeVisible();
     await expect(page.getByTestId(testIds.amountItem).first()).toBeVisible();
@@ -75,9 +86,7 @@ test.describe.serial("happy path (F1, F2, F5, F6, F7, F9)", () => {
     await expectNoSeriousA11yViolations(page, "letter detail");
   });
 
-  test("AC5.1/AC5.2 switch explanation language (en -> zh -> de_simple), then back instantly", async ({
-    page,
-  }) => {
+  test("AC5.1/AC5.2 switch explanation language (en -> zh -> de_simple), then back instantly", async () => {
     await page.goto(detailUrl);
     const body = page.getByTestId(testIds.explanationBody);
     const enText = await body.textContent();
@@ -89,18 +98,14 @@ test.describe.serial("happy path (F1, F2, F5, F6, F7, F9)", () => {
     await expect(body).toHaveText(enText ?? "", { timeout: 2_000 }); // cached => instant
   });
 
-  test("AC8.3 keyboard-only: the delete control is reachable and focus is visible", async ({
-    page,
-  }) => {
+  test("AC8.3 keyboard-only: the delete control is reachable and focus is visible", async () => {
     await page.goto(detailUrl);
     const del = page.getByRole("button", { name: /delete/i });
     await del.focus();
     await expect(del).toBeFocused();
   });
 
-  test("AC9.1/AC9.2 delete the letter -> it disappears from the list and the URL is 404", async ({
-    page,
-  }) => {
+  test("AC9.1/AC9.2 delete the letter -> gone from the list, UI shows not-found state, API returns 404", async () => {
     await page.goto(detailUrl);
     await page.getByRole("button", { name: /delete/i }).click();
     await page
@@ -109,7 +114,13 @@ test.describe.serial("happy path (F1, F2, F5, F6, F7, F9)", () => {
       .click();
     await expect(page).toHaveURL(new RegExp(routes.list));
     await expect(page.getByTestId(testIds.letterRow)).toHaveCount(0);
-    const res = await page.goto(detailUrl);
-    expect([404]).toContain(res?.status()); // or the app's not-found view; adjust once web is built
+    // The page itself still answers 200 (client-rendered); the UI must show a deleted/not-found state
+    // and the API must answer 404 LETTER_NOT_FOUND.
+    await page.goto(detailUrl);
+    await expect(page.getByRole("main")).toContainText(/not found|deleted|no longer/i);
+    const letterId = new URL(detailUrl).pathname.split("/").pop()!;
+    const api = await page.request.get(`${API_URL}/letters/${letterId}`);
+    expect(api.status()).toBe(404);
+    expect((await api.json()).error.code).toBe(ApiErrorCode.enum.LETTER_NOT_FOUND);
   });
 });
