@@ -25,6 +25,7 @@ Need a change? Ask brief-pm in the group; don't edit them directly.
 5. Use an MSW mock of `docs/api.md` until the API is ready.
 
 ## brief-qa
+
 0. Owns the root ESLint/Prettier baseline (`eslint.config.mjs`, `prettier.config.mjs`, seeded by brief-pm in `b8f635f`) and runs `lint` + `format:check` in CI. Apps extend it.
 
 1. Docker Compose: postgres, redis, minio, api, web.
