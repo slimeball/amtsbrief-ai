@@ -1,18 +1,21 @@
 import { expect, request, test } from "@playwright/test";
-import { API_URL, APP_READY, NOT_READY_REASON, freshUser } from "../support/env";
+import { API_ORIGIN, API_URL, APP_READY, NOT_READY_REASON, freshUser } from "../support/env";
+import { HEALTH_PATH } from "../support/contract";
 
 test.describe("API: health and auth (F1)", () => {
   test.fixme(!APP_READY, NOT_READY_REASON);
 
   test("GET /health reports db, redis and storage ok", async ({ request }) => {
-    const res = await request.get(`${API_URL}/health`);
+    const res = await request.get(`${API_ORIGIN}${HEALTH_PATH}`);
     expect(res.status()).toBe(200);
     expect(await res.json()).toEqual({ status: "ok", db: "ok", redis: "ok", storage: "ok" });
   });
 
   test("AC1.1 register: password < 10 chars is rejected (400)", async ({ request }) => {
     const { email } = freshUser();
-    const res = await request.post(`${API_URL}/auth/register`, { data: { email, password: "short" } });
+    const res = await request.post(`${API_URL}/auth/register`, {
+      data: { email, password: "short" },
+    });
     expect(res.status()).toBe(400);
     expect((await res.json()).error.code).toBeTruthy(); // unified error shape
   });
@@ -41,7 +44,9 @@ test.describe("API: health and auth (F1)", () => {
   test("login with wrong password -> 401 INVALID_CREDENTIALS", async ({ request }) => {
     const u = freshUser();
     await request.post(`${API_URL}/auth/register`, { data: u });
-    const res = await request.post(`${API_URL}/auth/login`, { data: { ...u, password: "wrong-password-123" } });
+    const res = await request.post(`${API_URL}/auth/login`, {
+      data: { ...u, password: "wrong-password-123" },
+    });
     expect(res.status()).toBe(401);
     expect((await res.json()).error.code).toBe("INVALID_CREDENTIALS");
   });

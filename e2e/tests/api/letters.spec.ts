@@ -1,7 +1,22 @@
 import { expect, request, test, type APIRequestContext } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { API_URL, APP_READY, NOT_READY_REASON, SAMPLE_LETTER, SAMPLE_LETTER_EXISTS, freshUser } from "../support/env";
-import { TINY_PNG } from "../support/contract";
+import {
+  API_URL,
+  APP_READY,
+  NOT_READY_REASON,
+  SAMPLE_EXPECTED,
+  SAMPLE_LETTER,
+  SAMPLE_LETTER_EXISTS,
+  freshUser,
+} from "../support/env";
+import { LetterDetailDto, LetterSummaryDto, type LetterAnalysis } from "@amtsbrief/shared";
+import {
+  IN_PROGRESS_STATUSES,
+  STATUS,
+  TINY_PNG,
+  UPLOAD_LIMITS,
+  blankPdf,
+} from "../support/contract";
 
 async function signedIn(): Promise<APIRequestContext> {
   const ctx = await request.newContext();
@@ -21,16 +36,38 @@ test.describe("API: letters (F2, F9, AC1.4)", () => {
     const res = await ctx.post(`${API_URL}/letters`, { multipart: png() });
     expect(Date.now() - t0).toBeLessThan(1000);
     expect(res.status()).toBe(201);
-    const body = await res.json();
-    expect(body.status).toBe("UPLOADED");
+    const body = LetterSummaryDto.parse(await res.json()); // response matches the shared DTO
+    expect(body.status).toBe(STATUS.UPLOADED);
     expect(body.id).toMatch(/^[0-9a-f-]{36}$/);
+    await ctx.dispose();
+  });
+
+  test("AC2.1 PDF with more than 5 pages -> 422 TOO_MANY_PAGES", async () => {
+    const ctx = await signedIn();
+    const res = await ctx.post(`${API_URL}/letters`, {
+      multipart: {
+        file: {
+          name: "six-pages.pdf",
+          mimeType: "application/pdf",
+          buffer: blankPdf(UPLOAD_LIMITS.maxPages + 1),
+        },
+      },
+    });
+    expect(res.status()).toBe(422);
+    expect((await res.json()).error.code).toBe("TOO_MANY_PAGES");
     await ctx.dispose();
   });
 
   test("AC2.2 MIME is sniffed from magic bytes, not the extension (text named .pdf -> 415)", async () => {
     const ctx = await signedIn();
     const res = await ctx.post(`${API_URL}/letters`, {
-      multipart: { file: { name: "evil.pdf", mimeType: "application/pdf", buffer: Buffer.from("not a pdf, just text") } },
+      multipart: {
+        file: {
+          name: "evil.pdf",
+          mimeType: "application/pdf",
+          buffer: Buffer.from("not a pdf, just text"),
+        },
+      },
     });
     expect(res.status()).toBe(415);
     expect((await res.json()).error.code).toBe("UNSUPPORTED_TYPE");
@@ -48,8 +85,10 @@ test.describe("API: letters (F2, F9, AC1.4)", () => {
 
   test("AC2.1 file > 10 MB -> 413 FILE_TOO_LARGE", async () => {
     const ctx = await signedIn();
-    const big = Buffer.concat([TINY_PNG, Buffer.alloc(10 * 1024 * 1024 + 1)]); // valid PNG signature, over the limit
-    const res = await ctx.post(`${API_URL}/letters`, { multipart: { file: { name: "big.png", mimeType: "image/png", buffer: big } } });
+    const big = Buffer.concat([TINY_PNG, Buffer.alloc(UPLOAD_LIMITS.maxBytes + 1)]); // valid PNG signature, over the limit
+    const res = await ctx.post(`${API_URL}/letters`, {
+      multipart: { file: { name: "big.png", mimeType: "image/png", buffer: big } },
+    });
     expect(res.status()).toBe(413);
     expect((await res.json()).error.code).toBe("FILE_TOO_LARGE");
     await ctx.dispose();
@@ -96,19 +135,55 @@ test.describe("API: letters (F2, F9, AC1.4)", () => {
     await ctx.dispose();
   });
 
-  test("AC4.2/AC4.3 mock pipeline reaches READY with sourceQuote on every deadline and amount", async () => {
-    test.fixme(!SAMPLE_LETTER_EXISTS, "fabricated sample letter missing (brief-pm)");
+  test("AC4.2/AC4.3 mock pipeline goes UPLOADED -> ... -> READY and matches the sample's expected analysis", async () => {
+    test.fixme(!SAMPLE_LETTER_EXISTS, "fabricated sample letter missing");
+    const expected = JSON.parse(readFileSync(SAMPLE_EXPECTED, "utf8")) as LetterAnalysis;
     const ctx = await signedIn();
     const res = await ctx.post(`${API_URL}/letters`, {
-      multipart: { file: { name: "sample.pdf", mimeType: "application/pdf", buffer: readFileSync(SAMPLE_LETTER) } },
+      multipart: {
+        file: {
+          name: "finanzamt-fabricated-01.pdf",
+          mimeType: "application/pdf",
+          buffer: readFileSync(SAMPLE_LETTER),
+        },
+      },
     });
-    const { id } = await res.json();
-    await expect
-      .poll(async () => (await (await ctx.get(`${API_URL}/letters/${id}`)).json()).status, { timeout: 60_000, intervals: [1000, 2000] })
-      .toBe("READY");
-    const detail = await (await ctx.get(`${API_URL}/letters/${id}`)).json();
-    expect(detail.analysis.deadlines.length).toBeGreaterThan(0);
-    for (const item of [...detail.analysis.deadlines, ...detail.analysis.amounts]) {
+    expect(res.status()).toBe(201);
+    const { id } = LetterSummaryDto.parse(await res.json());
+
+    // Poll GET /letters/:id like the client does (every 2 s) and record the statuses seen.
+    const seen: string[] = [];
+    const deadline = Date.now() + 60_000;
+    let detail = LetterDetailDto.parse(await (await ctx.get(`${API_URL}/letters/${id}`)).json());
+    seen.push(detail.status);
+    while (IN_PROGRESS_STATUSES.includes(detail.status) && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 2000));
+      detail = LetterDetailDto.parse(await (await ctx.get(`${API_URL}/letters/${id}`)).json());
+      if (seen.at(-1) !== detail.status) seen.push(detail.status);
+    }
+    expect(detail.status, `statuses seen: ${seen.join(" -> ")}`).toBe(STATUS.READY);
+    // Only forward transitions of the state machine are allowed.
+    const order: readonly string[] = [
+      STATUS.UPLOADED,
+      STATUS.OCR_PROCESSING,
+      STATUS.ANALYZING,
+      STATUS.READY,
+    ];
+    const idx = seen.map((st) => order.indexOf(st));
+    expect(idx.every((v) => v >= 0)).toBe(true);
+    expect([...idx].sort((x, y) => x - y)).toEqual(idx);
+
+    expect(detail.failureReason).toBeNull();
+    expect(detail.analysis).not.toBeNull();
+    const analysis = detail.analysis!;
+    expect(analysis.sender).toEqual(expected.sender);
+    expect(analysis.urgency).toBe(expected.urgency);
+    expect(analysis.deadlines.map((d) => d.date)).toEqual(expected.deadlines.map((d) => d.date));
+    expect(analysis.amounts.map((m) => m.amountCents)).toEqual(
+      expected.amounts.map((m) => m.amountCents),
+    );
+    expect(analysis.deadlines.length).toBeGreaterThan(0);
+    for (const item of [...analysis.deadlines, ...analysis.amounts]) {
       expect(item.sourceQuote.length).toBeGreaterThan(0);
       expect(detail.ocrText).toContain(item.sourceQuote); // verbatim, AC4.3
     }

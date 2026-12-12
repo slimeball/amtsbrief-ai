@@ -17,13 +17,16 @@ const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
 const apiURL = process.env.E2E_API_URL ?? "http://localhost:4000/api/v1";
 const root = new URL("..", import.meta.url).pathname;
 
-type WebServer = NonNullable<PlaywrightTestConfig["webServer"]> extends infer T ? Extract<T, unknown[]>[number] : never;
+type WebServer =
+  NonNullable<PlaywrightTestConfig["webServer"]> extends infer T
+    ? Extract<T, unknown[]>[number]
+    : never;
 const webServer: WebServer[] = [];
 if (process.env.E2E_API_COMMAND) {
   webServer.push({
     command: process.env.E2E_API_COMMAND,
     cwd: root,
-    url: apiURL.replace(/\/+$/, "") + "/health",
+    url: new URL("/health", apiURL).href, // /health is at the root, outside /api/v1
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   });

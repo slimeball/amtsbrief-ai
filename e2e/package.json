@@ -10,6 +10,7 @@
     "install:browsers": "playwright install --with-deps chromium"
   },
   "devDependencies": {
+    "@amtsbrief/shared": "workspace:^",
     "@axe-core/playwright": "^4.10.0",
     "@playwright/test": "^1.48.2",
     "@types/node": "^22.9.0",

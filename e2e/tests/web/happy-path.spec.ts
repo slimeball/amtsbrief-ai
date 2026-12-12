@@ -7,7 +7,7 @@ import {
   SAMPLE_MISSING_REASON,
   freshUser,
 } from "../support/env";
-import { routes, testIds } from "../support/contract";
+import { STATUS, routes, testIds } from "../support/contract";
 import { expectNoSeriousA11yViolations } from "../support/a11y";
 
 /**
@@ -22,7 +22,9 @@ test.describe.serial("happy path (F1, F2, F5, F6, F7, F9)", () => {
   const user = freshUser();
   let detailUrl = "";
 
-  test("AC1.1/AC1.2 register and land on the letter list (empty state with upload CTA, AC6.2)", async ({ page }) => {
+  test("AC1.1/AC1.2 register and land on the letter list (empty state with upload CTA, AC6.2)", async ({
+    page,
+  }) => {
     await page.goto(routes.register);
     await page.getByLabel(/email/i).fill(user.email);
     await page.getByLabel(/password/i).fill(user.password);
@@ -40,17 +42,26 @@ test.describe.serial("happy path (F1, F2, F5, F6, F7, F9)", () => {
     await expect(page).toHaveURL(new RegExp(routes.list));
   });
 
-  test("AC2.x upload the fabricated letter and wait for status READY (AC2.4, NFR < 60 s)", async ({ page }) => {
+  test("AC2.x upload the fabricated letter and wait for status READY (AC2.4, NFR < 60 s)", async ({
+    page,
+  }) => {
     await page.goto(routes.upload);
     await expectNoSeriousA11yViolations(page, "upload page");
     await page.locator('input[type="file"]').setInputFiles(SAMPLE_LETTER);
     await page.getByRole("button", { name: /upload|submit|analy[sz]e/i }).click();
     await page.waitForURL(/\/letters\/[0-9a-f-]{36}/);
     detailUrl = page.url();
-    await expect(page.getByTestId(testIds.statusBadge)).toHaveText(/ready/i, { timeout: 60_000 });
+    // The client polls every 2 s until READY | FAILED; the badge shows the status (UPLOADED ... READY).
+    await expect(page.getByTestId(testIds.statusBadge)).toHaveAttribute(
+      "data-status",
+      STATUS.READY,
+      { timeout: 60_000 },
+    );
   });
 
-  test("AC4.3/AC6.1/AC7.x detail shows deadline, amount, sourceQuote, urgency and disclaimer", async ({ page }) => {
+  test("AC4.3/AC6.1/AC7.x detail shows deadline, amount, sourceQuote, urgency and disclaimer", async ({
+    page,
+  }) => {
     await page.goto(detailUrl);
     await expect(page.getByTestId(testIds.deadlineItem).first()).toBeVisible();
     await expect(page.getByTestId(testIds.amountItem).first()).toBeVisible();
@@ -64,7 +75,9 @@ test.describe.serial("happy path (F1, F2, F5, F6, F7, F9)", () => {
     await expectNoSeriousA11yViolations(page, "letter detail");
   });
 
-  test("AC5.1/AC5.2 switch explanation language (en -> zh -> de_simple), then back instantly", async ({ page }) => {
+  test("AC5.1/AC5.2 switch explanation language (en -> zh -> de_simple), then back instantly", async ({
+    page,
+  }) => {
     await page.goto(detailUrl);
     const body = page.getByTestId(testIds.explanationBody);
     const enText = await body.textContent();
@@ -76,17 +89,24 @@ test.describe.serial("happy path (F1, F2, F5, F6, F7, F9)", () => {
     await expect(body).toHaveText(enText ?? "", { timeout: 2_000 }); // cached => instant
   });
 
-  test("AC8.3 keyboard-only: the delete control is reachable and focus is visible", async ({ page }) => {
+  test("AC8.3 keyboard-only: the delete control is reachable and focus is visible", async ({
+    page,
+  }) => {
     await page.goto(detailUrl);
     const del = page.getByRole("button", { name: /delete/i });
     await del.focus();
     await expect(del).toBeFocused();
   });
 
-  test("AC9.1/AC9.2 delete the letter -> it disappears from the list and the URL is 404", async ({ page }) => {
+  test("AC9.1/AC9.2 delete the letter -> it disappears from the list and the URL is 404", async ({
+    page,
+  }) => {
     await page.goto(detailUrl);
     await page.getByRole("button", { name: /delete/i }).click();
-    await page.getByRole("alertdialog").getByRole("button", { name: /delete|confirm/i }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: /delete|confirm/i })
+      .click();
     await expect(page).toHaveURL(new RegExp(routes.list));
     await expect(page.getByTestId(testIds.letterRow)).toHaveCount(0);
     const res = await page.goto(detailUrl);

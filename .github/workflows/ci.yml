@@ -33,8 +33,12 @@ jobs:
         run: pnpm --filter @amtsbrief/shared build
       - name: Typecheck
         run: pnpm -r --if-present typecheck
-      - name: Lint
+      - name: Lint (workspaces)
         run: pnpm -r --if-present lint
+      - name: Lint (shared ESLint baseline)
+        run: pnpm lint:root
+      - name: Format check (Prettier)
+        run: pnpm format:check
       - name: Unit tests (Vitest)
         run: pnpm -r --if-present test
 
