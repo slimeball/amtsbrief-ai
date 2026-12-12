@@ -167,23 +167,34 @@ describe("letters (HTTP)", () => {
     await http.get(`${API}/letters/${body.id}/explanations/fr`).set("Cookie", cookie).expect(400);
   });
 
-  it("explanations: 409 LETTER_NOT_READY until the letter is READY", async () => {
+  it("explanations: 202 GENERATING while the letter is being processed, 409 LETTER_NOT_READY only for FAILED", async () => {
     const { body } = await upload(await pdfWithPages(1)).expect(201);
     const http = request(t.app.getHttpServer());
-    for (const status of ["UPLOADED", "OCR_PROCESSING", "ANALYZING", "FAILED"]) {
+    for (const status of ["UPLOADED", "OCR_PROCESSING", "ANALYZING"]) {
       t.prisma.letters[0]!.status = status;
       const res = await http
         .get(`${API}/letters/${body.id}/explanations/en`)
         .set("Cookie", cookie)
-        .expect(409);
-      expect(res.body.error.code).toBe("LETTER_NOT_READY");
+        .expect(202);
+      expect(res.body).toEqual({ status: "GENERATING" });
     }
     expect(t.queues.explain).toEqual([]);
+    t.prisma.letters[0]!.status = "FAILED";
+    const res = await http
+      .get(`${API}/letters/${body.id}/explanations/en`)
+      .set("Cookie", cookie)
+      .expect(409);
+    expect(res.body.error.code).toBe("LETTER_NOT_READY");
   });
 
   it("unknown routes use the unified error shape with a contract error code", async () => {
     const res = await request(t.app.getHttpServer()).get(`${API}/nope`).expect(404);
-    expect(ApiErrorCode.safeParse(res.body.error.code).success).toBe(true);
+    expect(res.body.error.code).toBe("NOT_FOUND");
+    await request(t.app.getHttpServer())
+      .get(`${API}/letters/00000000-0000-4000-8000-000000000000`)
+      .set("Cookie", cookie)
+      .expect(404)
+      .expect((r) => expect(r.body.error.code).toBe("LETTER_NOT_FOUND"));
   });
 
   it("accepts HEIF uploads (brand mif1) and stores them as .heif", async () => {

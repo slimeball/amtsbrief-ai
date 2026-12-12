@@ -17,7 +17,7 @@ type ErrorBody = ApiError;
 const STATUS_CODES: Partial<Record<number, ApiErrorCode>> = {
   400: "VALIDATION_ERROR",
   401: "UNAUTHENTICATED",
-  404: "LETTER_NOT_FOUND",
+  404: "NOT_FOUND",
   413: "FILE_TOO_LARGE",
   415: "UNSUPPORTED_TYPE",
   429: "RATE_LIMITED",

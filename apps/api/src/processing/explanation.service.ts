@@ -43,18 +43,17 @@ export class ExplanationService {
       where: { letterId_language: { letterId, language } },
     });
     if (cached) return { status: "READY", data: cached.data as LetterExplanation };
-    // 409 until the analysis is READY (clients poll GET /letters/:id first); 202 only while the explanation is being created.
-    if (letter.status !== "READY") {
+    // docs/api.md "Explanation status rules": 409 LETTER_NOT_READY only for FAILED (will never succeed);
+    // while the letter is still being processed the client gets 202 GENERATING and polls again.
+    if (letter.status === "FAILED") {
       throw new AppError(
         "LETTER_NOT_READY",
         HttpStatus.CONFLICT,
-        letter.status === "FAILED"
-          ? "This letter could not be analysed, so no explanation is available."
-          : "The letter is still being processed. Try again once its status is READY.",
-        { status: letter.status },
+        "This letter could not be analysed, so no explanation is available.",
       );
     }
-    await this.queues.enqueueExplain({ letterId, language });
+    // Before READY, the analysis job enqueues the default language itself; other languages are requested on the next poll.
+    if (letter.status === "READY") await this.queues.enqueueExplain({ letterId, language });
     return { status: "GENERATING" };
   }
 
