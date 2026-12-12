@@ -1,5 +1,6 @@
 import {
   ApiError,
+  GeneratingResponse,
   LetterDetailDto,
   LetterExplanationSchema,
   LetterListResponse,
@@ -78,9 +79,8 @@ export async function apiRequest<T = void>(
   return { status: res.status, data: result.data };
 }
 
-// The 202 body is described in docs/api.md but has no shared schema yet.
-const ExplanationGenerating = z.object({ status: z.literal("GENERATING") });
-const ExplanationResponse = z.union([LetterExplanationSchema, ExplanationGenerating]);
+// 200 LetterExplanation or 202 GeneratingResponse (docs/api.md), both from @amtsbrief/shared.
+const ExplanationResponse = z.union([LetterExplanationSchema, GeneratingResponse]);
 
 export type ExplanationResult =
   { state: "ready"; explanation: LetterExplanation } | { state: "generating" };
@@ -132,5 +132,9 @@ export const api = {
   },
   deleteLetter: (id: string) =>
     apiRequest(`/letters/${encodeURIComponent(id)}`, { method: "DELETE" }).then(() => undefined),
+  /**
+   * Always the API endpoint, never a resolved presigned URL: every load/click hits
+   * GET /letters/:id/file and follows a fresh 302, so the 5-minute TTL cannot expire on us.
+   */
   letterFileUrl: (id: string) => `${API_BASE_URL}/letters/${encodeURIComponent(id)}/file`,
 };

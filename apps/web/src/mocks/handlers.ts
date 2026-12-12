@@ -134,9 +134,8 @@ export const handlers = [
     if (file.size > UPLOAD_LIMITS.maxBytes)
       return error(413, "FILE_TOO_LARGE", "File exceeds 10 MB");
     const allowed: readonly string[] = UPLOAD_LIMITS.mimeTypes;
-    const heicByName =
-      /\.heic$/i.test(file.name) && (file.type === "" || file.type === "image/heif");
-    if (!allowed.includes(file.type) && !heicByName)
+    const emptyTypeHeic = file.type === "" && /\.heic$/i.test(file.name);
+    if (!allowed.includes(file.type) && !emptyTypeHeic)
       return error(415, "UNSUPPORTED_TYPE", "Unsupported file type");
     // The mock cannot count pages; a file name containing "too-many-pages" simulates the 422.
     if (/too-many-pages/i.test(file.name)) {
@@ -149,7 +148,7 @@ export const handlers = [
       id: crypto.randomUUID(),
       ownerId: user.id,
       originalName: file.name.replace(/[^\w.\- ]+/g, "_").slice(0, 120),
-      mimeType: heicByName ? "image/heic" : file.type,
+      mimeType: emptyTypeHeic ? "image/heic" : file.type,
       createdAt: new Date().toISOString(),
       outcome: /fail/i.test(file.name) ? "fail" : "ok",
       explanationRequestedAt: explainLang.success ? { [explainLang.data]: Date.now() } : {},

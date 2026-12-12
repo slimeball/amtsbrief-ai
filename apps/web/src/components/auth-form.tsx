@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Link, useRouter } from "@/i18n/navigation";
+import type { RegisterRequest } from "@amtsbrief/shared";
 import { translateError } from "@/lib/api/errors";
 import { useLogin, useMe, useRegister } from "@/lib/api/queries";
 import { Alert, AlertDescription } from "./ui/alert";
@@ -57,7 +58,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
     const onSuccess = () => router.replace("/letters");
     if (mode === "login") login.mutate({ email, password }, { onSuccess });
     else
-      register.mutate({ email, password, uiLocale: locale as "en" | "de" | "zh" }, { onSuccess });
+      register.mutate({ email, password, uiLocale: locale } satisfies RegisterRequest, {
+        onSuccess,
+      });
   }
 
   const emailErrorId = `${id}-email-error`;

@@ -30,12 +30,9 @@ export function validateUploadFile(
   if (file.size > UPLOAD_LIMITS.maxBytes) return { ok: false, reason: "TOO_LARGE" };
   const allowed: readonly string[] = UPLOAD_LIMITS.mimeTypes;
   if (allowed.includes(file.type)) return { ok: true };
-  // Several browsers report HEIC files with an empty or "image/heif" MIME type.
+  // Several browsers report files with an empty MIME type; fall back to the extension.
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-  const byExt = EXTENSIONS[ext];
-  if (byExt === "image/heic" && (file.type === "" || file.type === "image/heif"))
-    return { ok: true };
-  if (byExt && file.type === "") return { ok: true };
+  if (file.type === "" && EXTENSIONS[ext]) return { ok: true };
   return { ok: false, reason: "UNSUPPORTED_TYPE" };
 }
 

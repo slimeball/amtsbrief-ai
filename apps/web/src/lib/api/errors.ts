@@ -1,26 +1,12 @@
+import { ApiErrorCode } from "@amtsbrief/shared";
 import type { useTranslations } from "next-intl";
 
-/**
- * Error codes the UI has copy for (mirrors apps/api ErrorCode; local until @amtsbrief/shared exports the enum).
- * Unknown codes fall back by HTTP status, then to a generic message.
- */
-export const KNOWN_ERROR_CODES = [
-  "EMAIL_TAKEN",
-  "INVALID_CREDENTIALS",
-  "RATE_LIMITED",
-  "FILE_TOO_LARGE",
-  "UNSUPPORTED_TYPE",
-  "TOO_MANY_PAGES",
-  "LETTER_NOT_FOUND",
-  "UNAUTHENTICATED",
-  "VALIDATION_ERROR",
-  "FILE_REQUIRED",
-  "LETTER_NOT_READY",
-  "INTERNAL_ERROR",
-  "NETWORK_ERROR",
-  "INVALID_RESPONSE",
-] as const;
-export type KnownErrorCode = (typeof KNOWN_ERROR_CODES)[number];
+/** Client-side failures that have no API code: network failure and responses that break the contract. */
+export const CLIENT_ERROR_CODES = ["NETWORK_ERROR", "INVALID_RESPONSE"] as const;
+export type ClientErrorCode = (typeof CLIENT_ERROR_CODES)[number];
+
+/** Every key under the `Errors` message namespace; messages/*.json must be exhaustive over this union. */
+export type ErrorMessageKey = ApiErrorCode | ClientErrorCode | "UNKNOWN";
 
 /** Any failed API call, normalised to the docs/api.md error shape. */
 export class ApiRequestError extends Error {
@@ -37,7 +23,7 @@ export class ApiRequestError extends Error {
   }
 }
 
-const STATUS_FALLBACK: Record<number, KnownErrorCode> = {
+const STATUS_FALLBACK: Record<number, ApiErrorCode> = {
   400: "VALIDATION_ERROR",
   401: "UNAUTHENTICATED",
   404: "LETTER_NOT_FOUND",
@@ -50,6 +36,10 @@ const STATUS_FALLBACK: Record<number, KnownErrorCode> = {
   503: "INTERNAL_ERROR",
 };
 
+const isKnownCode = (code: string): code is ApiErrorCode | ClientErrorCode =>
+  (ApiErrorCode.options as readonly string[]).includes(code) ||
+  (CLIENT_ERROR_CODES as readonly string[]).includes(code);
+
 /** A 401 that means "session missing/expired" (as opposed to wrong credentials on login). */
 export function isSessionExpired(error: unknown): boolean {
   return (
@@ -58,10 +48,9 @@ export function isSessionExpired(error: unknown): boolean {
 }
 
 /** Maps an error to the message key under the `Errors` namespace. */
-export function errorMessageKey(error: unknown): KnownErrorCode | "UNKNOWN" {
+export function errorMessageKey(error: unknown): ErrorMessageKey {
   if (!(error instanceof ApiRequestError)) return "UNKNOWN";
-  if ((KNOWN_ERROR_CODES as readonly string[]).includes(error.code))
-    return error.code as KnownErrorCode;
+  if (isKnownCode(error.code)) return error.code;
   return STATUS_FALLBACK[error.status] ?? "UNKNOWN";
 }
 
