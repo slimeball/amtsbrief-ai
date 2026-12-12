@@ -60,7 +60,7 @@ guaranteed identical across machines (font versions, timestamps in PDF metadata)
   substrings of the mock OCR text, the AC4.3 quote check passes. For explanations, return a fixed
   `LetterExplanation` per language (`en`, `zh`, `de_simple`).
 - Locate the folder from the repo root (`samples/`), not relative to `dist/`, e.g. via a
-  `SAMPLES_DIR` env var defaulting to the repo `samples/` directory. The API container image must
+  `MOCK_FIXTURES_DIR` env var defaulting to the repo `samples/` directory. The API container image must
   include `samples/` if the mock providers read from disk.
 - Real Tesseract (`deu`, tesseract.js 6, tessdata_fast) read the JPG photo variants with mean
   confidence 94 and 96.5–99 % word recall; all source quotes were recognised verbatim. The only
