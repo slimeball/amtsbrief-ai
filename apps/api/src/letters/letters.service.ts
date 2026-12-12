@@ -12,6 +12,27 @@ import { toDetail, toSummary } from "./letter.mapper.js";
 import { LIST_ORDER, afterCursor, decodeCursor, encodeCursor } from "./list-cursor.js";
 
 export const FILE_URL_TTL_SECONDS = 5 * 60;
+/** Uploads fail fast instead of hanging while Redis/the queue is unreachable. */
+export const QUEUE_TIMEOUT_MS = 2_000;
+
+const withTimeout = <T>(p: Promise<T>, ms: number): Promise<T> => {
+  let t: NodeJS.Timeout;
+  const timeout = new Promise<never>((_, reject) => {
+    t = setTimeout(() => reject(new Error("queue timeout")), ms);
+    t.unref();
+  });
+  return Promise.race([p, timeout]).finally(() => clearTimeout(t));
+};
+
+/**
+ * 503 SERVICE_UNAVAILABLE (docs/api.md) when the processing queue cannot be reached.
+ */
+const queueUnavailable = () =>
+  new AppError(
+    "SERVICE_UNAVAILABLE",
+    HttpStatus.SERVICE_UNAVAILABLE,
+    "Processing is temporarily unavailable. Please try again in a moment.",
+  );
 
 const notFound = () => new AppError("LETTER_NOT_FOUND", HttpStatus.NOT_FOUND, "Letter not found.");
 
@@ -37,6 +58,14 @@ export class LettersService {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new AppError("UNAUTHENTICATED", HttpStatus.UNAUTHORIZED, "Please sign in.");
 
+    // Check the queue before storing anything, so a Redis outage leaves no row or object behind.
+    try {
+      await withTimeout(this.queues.ping(), QUEUE_TIMEOUT_MS);
+    } catch {
+      this.logger.warn("upload rejected: queue unavailable");
+      throw queueUnavailable();
+    }
+
     const id = randomUUID();
     const storageKey = letterKey(userId, id, inspected.ext);
     await this.storage.put(storageKey, file.buffer, inspected.mimeType);
@@ -52,10 +81,23 @@ export class LettersService {
           originalName: sanitiseFileName(file.originalname),
         },
       });
-      await this.queues.enqueueOcr({
-        letterId: id,
-        explainLang: explainLang ?? defaultExplainLang(user.uiLocale),
-      });
+      try {
+        await withTimeout(
+          this.queues.enqueueOcr({
+            letterId: id,
+            explainLang: explainLang ?? defaultExplainLang(user.uiLocale),
+          }),
+          QUEUE_TIMEOUT_MS,
+        );
+      } catch (err) {
+        // Redis went away between the check and the enqueue. Undo everything (the catch below deletes
+        // row + object) and also drop a job that may still be delivered later from the offline queue.
+        await this.queues.removeLetterJobs(id);
+        this.logger.warn(
+          `upload rejected: enqueue failed (${err instanceof Error ? err.name : "error"})`,
+        );
+        throw queueUnavailable();
+      }
       this.logger.log(
         `letter ${id} uploaded (${inspected.mimeType}, ${inspected.pageCount} page(s))`,
       );

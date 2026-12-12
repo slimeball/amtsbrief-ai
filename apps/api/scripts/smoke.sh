@@ -16,7 +16,7 @@ API_DIR=${API_DIR:-$ROOT/apps/api}
 PDF=$SAMPLES/finanzamt-fabricated-01.pdf
 TMP=$(mktemp -d); JAR=$TMP/jar; cleanup() {
   rm -rf "$TMP"; [ -n "${PID2:-}" ] && kill "$PID2" 2>/dev/null; [ -n "${PIDR:-}" ] && kill "$PIDR" 2>/dev/null
-  for p in "${PID3:-}" "${PIDR3:-}" "${PID4:-}"; do [ -n "$p" ] && kill "$p" 2>/dev/null; done
+  for p in "${PID3:-}" "${PIDR3:-}" "${PID4:-}" "${PID5:-}"; do [ -n "$p" ] && kill "$p" 2>/dev/null; done
   psql "$PSQL_URL" -Atqc 'drop trigger if exists _smoke_status on "Letter"; drop function if exists _smoke_log_status(); drop table if exists "_smoke_status_log"' >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
@@ -101,49 +101,70 @@ eq "DB: Explanation rows gone" "$(sql "select count(*) from \"Explanation\" wher
 eq "MinIO: object gone" "$($MC ls --recursive "$MC_ALIAS/$BUCKET" 2>/dev/null | grep -c "$LID")" 0
 eq "second DELETE = 404" "$(code -b "$JAR" -X DELETE "$API/api/v1/letters/$LID")" 404
 
-# --- /health 503 when redis goes away. Uses a private throw-away redis (:6391) + a second API instance (:4001),
+# --- /health 503 when redis goes away. Uses a private throw-away redis (:6397) + a second API instance (:4101),
 #     so the shared redis on :6379 is never stopped. ---
 if [ -f "$API_DIR/dist/main.js" ] && command -v redis-server >/dev/null && [ -z "${SKIP_REDIS_DOWN:-}" ]; then
-  redis-server --port 6391 --bind 127.0.0.1 --save "" --appendonly no >/dev/null & PIDR=$!
+  redis-server --port 6397 --bind 127.0.0.1 --save "" --appendonly no >/dev/null & PIDR=$!
   sleep 1
-  ( cd "$API_DIR" && PORT=4001 REDIS_URL=redis://127.0.0.1:6391 exec node dist/main.js >"$TMP/api2.log" 2>&1 ) & PID2=$!
-  for _ in $(seq 1 60); do C=$(code http://localhost:4001/health); [ "$C" = 200 ] && break; sleep 0.5; done
+  ( cd "$API_DIR" && PORT=4101 REDIS_URL=redis://127.0.0.1:6397 exec node dist/main.js >"$TMP/api2.log" 2>&1 ) & PID2=$!
+  for _ in $(seq 1 60); do C=$(code http://localhost:4101/health); [ "$C" = 200 ] && break; sleep 0.5; done
   eq "second instance healthy before redis stops" "$C" 200
   kill "$PIDR"; wait "$PIDR" 2>/dev/null; PIDR=
   sleep 1
-  eq "health with redis stopped = 503 degraded" "$(code http://localhost:4001/health)/$(jq -r '[.status,.db,.redis,.storage]|join(",")' "$TMP/body")" "503/degraded,ok,down,ok"
+  eq "health with redis stopped = 503 degraded" "$(code http://localhost:4101/health)/$(jq -r '[.status,.db,.redis,.storage]|join(",")' "$TMP/body")" "503/degraded,ok,down,ok"
 fi
 
-# --- boot while Redis is down, then Redis comes back (throw-away Redis :6393, API :4003; never touches :6379) ---
+# --- boot while Redis is down, then Redis comes back (throw-away Redis :6398, API :4103; never touches :6379) ---
 if [ -f "$API_DIR/dist/main.js" ] && command -v redis-server >/dev/null && [ -z "${SKIP_REDIS_DOWN:-}" ]; then
-  ( cd "$API_DIR" && PORT=4003 REDIS_URL=redis://127.0.0.1:6393 exec node dist/main.js >"$TMP/api3.log" 2>&1 ) & PID3=$!
-  for _ in $(seq 1 60); do C=$(code http://localhost:4003/health); [ "$C" != 000 ] && break; sleep 0.5; done
+  ( cd "$API_DIR" && PORT=4103 REDIS_URL=redis://127.0.0.1:6398 exec node dist/main.js >"$TMP/api3.log" 2>&1 ) & PID3=$!
+  for _ in $(seq 1 60); do C=$(code http://localhost:4103/health); [ "$C" != 000 ] && break; sleep 0.5; done
   eq "boots and listens with Redis down: /health 503 redis down" "$C/$(jq -r '[.status,.redis]|join(",")' "$TMP/body")" "503/degraded,down"
-  B3=http://localhost:4003
+  B3=http://localhost:4103
   curl -s -c "$TMP/jar3" -H 'content-type: application/json' -d "{\"email\":\"boot-$RANDOM-$(date +%s)@example.com\",\"password\":\"Smoke-Test-Passw0rd!\"}" "$B3/api/v1/auth/register" -o /dev/null
-  redis-server --port 6393 --bind 127.0.0.1 --save "" --appendonly no >/dev/null & PIDR3=$!
+  redis-server --port 6398 --bind 127.0.0.1 --save "" --appendonly no >/dev/null & PIDR3=$!
   for _ in $(seq 1 60); do C=$(code $B3/health); [ "$C" = 200 ] && break; sleep 0.5; done
   eq "health 200 after Redis comes back" "$C" 200
   L3=$(curl -s -b "$TMP/jar3" -F "file=@$PDF;type=application/pdf" $B3/api/v1/letters | jq -r .id)
   for _ in $(seq 1 120); do ST=$(curl -s -b "$TMP/jar3" $B3/api/v1/letters/$L3 | jq -r .status); [ "$ST" = READY ] || [ "$ST" = FAILED ] && break; sleep 0.5; done
   eq "upload reaches READY after Redis reconnects (queues/workers reconnected)" "$ST" READY
-  for _ in $(seq 1 40); do N=$(redis-cli -p 6393 zcard bull:maintenance:repeat 2>/dev/null); [ "${N:-0}" -ge 1 ] && break; sleep 0.5; done
+  for _ in $(seq 1 40); do N=$(redis-cli -p 6398 zcard bull:maintenance:repeat 2>/dev/null); [ "${N:-0}" -ge 1 ] && break; sleep 0.5; done
   eq "retention scheduler registered after Redis came back" "${N:-0}" 1
   curl -s -b "$TMP/jar3" -X DELETE $B3/api/v1/letters/$L3 -o /dev/null
   kill "$PID3" "$PIDR3" 2>/dev/null; wait "$PID3" 2>/dev/null; PID3=; PIDR3=
 fi
 
-# --- boot while the DB is unreachable (API :4004 pointed at a closed port) ---
+# --- boot while the DB is unreachable (API :4104 pointed at a closed port) ---
 if [ -f "$API_DIR/dist/main.js" ] && [ -z "${SKIP_REDIS_DOWN:-}" ]; then
-  ( cd "$API_DIR" && PORT=4004 DATABASE_URL=postgresql://amtsbrief:amtsbrief_dev@127.0.0.1:55499/amtsbrief exec node dist/main.js >"$TMP/api4.log" 2>&1 ) & PID4=$!
-  for _ in $(seq 1 60); do C=$(code http://localhost:4004/health); [ "$C" != 000 ] && break; sleep 0.5; done
+  ( cd "$API_DIR" && PORT=4104 DATABASE_URL=postgresql://amtsbrief:amtsbrief_dev@127.0.0.1:55499/amtsbrief exec node dist/main.js >"$TMP/api4.log" 2>&1 ) & PID4=$!
+  for _ in $(seq 1 60); do C=$(code http://localhost:4104/health); [ "$C" != 000 ] && break; sleep 0.5; done
   eq "boots with DB down: /health 503 db down" "$C/$(jq -r '[.status,.db]|join(",")' "$TMP/body")" "503/degraded,down"
   kill "$PID4" 2>/dev/null; wait "$PID4" 2>/dev/null; PID4=
   # boot while storage is unreachable
-  ( cd "$API_DIR" && PORT=4004 S3_ENDPOINT=http://127.0.0.1:58990 exec node dist/main.js >"$TMP/api5.log" 2>&1 ) & PID4=$!
-  for _ in $(seq 1 60); do C=$(code http://localhost:4004/health); [ "$C" != 000 ] && break; sleep 0.5; done
+  ( cd "$API_DIR" && PORT=4104 S3_ENDPOINT=http://127.0.0.1:58990 exec node dist/main.js >"$TMP/api5.log" 2>&1 ) & PID4=$!
+  for _ in $(seq 1 60); do C=$(code http://localhost:4104/health); [ "$C" != 000 ] && break; sleep 0.5; done
   eq "boots with storage down: /health 503 storage down" "$C/$(jq -r '[.status,.storage]|join(",")' "$TMP/body")" "503/degraded,down"
   kill "$PID4" 2>/dev/null; wait "$PID4" 2>/dev/null; PID4=
+fi
+
+# --- upload while Redis is down fails fast with 503 SERVICE_UNAVAILABLE and leaves nothing behind
+#     (API :4105 pointed at the closed port :6399; never touches :6379 or :4000) ---
+if [ -f "$API_DIR/dist/main.js" ] && [ -z "${SKIP_REDIS_DOWN:-}" ]; then
+  ( cd "$API_DIR" && PORT=4105 REDIS_URL=redis://127.0.0.1:6399 exec node dist/main.js >"$TMP/api6.log" 2>&1 ) & PID5=$!
+  for _ in $(seq 1 60); do C=$(code http://localhost:4105/health); [ "$C" != 000 ] && break; sleep 0.5; done
+  B5=http://localhost:4105
+  E5="down-$RANDOM-$(date +%s)@example.com"
+  curl -s -c "$TMP/jar5" -H 'content-type: application/json' -d "{\"email\":\"$E5\",\"password\":\"Smoke-Test-Passw0rd!\"}" $B5/api/v1/auth/register -o /dev/null
+  U5=$(sql "select id from \"User\" where email='$E5'")
+  OBJ_BEFORE=$($MC ls --recursive "$MC_ALIAS/$BUCKET" 2>/dev/null | wc -l)
+  T0=$(date +%s)
+  C=$(code -m 10 -b "$TMP/jar5" -F "file=@$PDF;type=application/pdf" $B5/api/v1/letters)
+  T1=$(date +%s)
+  eq "upload with Redis down = 503 SERVICE_UNAVAILABLE" "$C/$(jq -r .error.code "$TMP/body")" "503/SERVICE_UNAVAILABLE"
+  [ $((T1 - T0)) -le 5 ] && ok "upload with Redis down fails fast ($((T1 - T0)) s)" || bad "upload with Redis down fails fast" "took $((T1 - T0)) s"
+  eq "no letter row left behind" "$(sql "select count(*) from \"Letter\" where \"userId\"='$U5'")" 0
+  eq "no storage object left behind" "$($MC ls --recursive "$MC_ALIAS/$BUCKET" 2>/dev/null | wc -l)" "$OBJ_BEFORE"
+  sql "delete from \"User\" where id='$U5'" >/dev/null
+  kill "$PID5" 2>/dev/null; wait "$PID5" 2>/dev/null; PID5=
 fi
 
 # cleanup test user (cascade)
