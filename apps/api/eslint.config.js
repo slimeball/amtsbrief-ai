@@ -1,28 +1,23 @@
 // @ts-check
-import eslint from "@eslint/js";
+// Extends the repo-wide baseline (eslint.config.mjs, owned by brief-qa) and adds only API-specific rules.
 import tseslint from "typescript-eslint";
+import baseline from "../../eslint.config.mjs";
 
 export default tseslint.config(
-  { ignores: ["dist/**", "coverage/**", "prisma/migrations/**"] },
-  eslint.configs.recommended,
-  ...tseslint.configs.recommendedTypeChecked,
+  ...baseline,
+  { ignores: ["prisma/migrations/**"] },
   {
+    files: ["**/*.ts"],
     languageOptions: {
-      parserOptions: { projectService: { allowDefaultProject: ["eslint.config.js"] }, tsconfigRootDir: import.meta.dirname },
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
     },
     rules: {
-      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
-      "@typescript-eslint/consistent-type-imports": ["error", { fixStyle: "inline-type-imports", disallowTypeAnnotations: false }],
+      // Floating promises in Nest lifecycles/processors silently swallow failures.
+      "@typescript-eslint/no-floating-promises": "error",
+      "@typescript-eslint/no-misused-promises": "error",
+      "@typescript-eslint/await-thenable": "error",
+      // Letter content must never reach logs; use Nest's Logger with letterId only.
       "no-console": "error",
-    },
-  },
-  {
-    files: ["**/*.test.ts", "test/**/*.ts"],
-    rules: {
-      "@typescript-eslint/no-unsafe-assignment": "off",
-      "@typescript-eslint/no-unsafe-member-access": "off",
-      "@typescript-eslint/no-unsafe-argument": "off",
-      "@typescript-eslint/unbound-method": "off",
     },
   },
 );
