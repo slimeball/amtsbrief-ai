@@ -12,7 +12,7 @@ Auth: httpOnly cookie `ab_session`. Request/response types are exported from `@a
 `code` is the `ApiErrorCode` enum in `@amtsbrief/shared`:
 `VALIDATION_ERROR` 400 · `UNAUTHENTICATED` 401 · `INVALID_CREDENTIALS` 401 · `NOT_FOUND` 404 (unknown route) · `LETTER_NOT_FOUND` 404 ·
 `EMAIL_TAKEN` 409 · `LETTER_NOT_READY` 409 · `FILE_TOO_LARGE` 413 · `UNSUPPORTED_TYPE` 415 ·
-`FILE_REQUIRED` 400 · `TOO_MANY_PAGES` 422 · `RATE_LIMITED` 429 · `INTERNAL_ERROR` 500
+`FILE_REQUIRED` 400 · `TOO_MANY_PAGES` 422 · `RATE_LIMITED` 429 · `INTERNAL_ERROR` 500 · `SERVICE_UNAVAILABLE` 503 (a dependency such as Redis/DB/storage is down; fail fast, client may retry)
 
 ## Auth
 
@@ -27,14 +27,14 @@ Auth: httpOnly cookie `ab_session`. Request/response types are exported from `@a
 
 ## Letters
 
-| Method | Path                              | Body                                                       | Success                                                                                                            | Errors                                                                         |
-| ------ | --------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| POST   | `/letters`                        | `multipart/form-data` field `file`, optional `explainLang` | 201 `LetterSummary` (`status=UPLOADED`)                                                                            | 413 `FILE_TOO_LARGE`, 415 `UNSUPPORTED_TYPE`, 422 `TOO_MANY_PAGES` (> 5 pages) |
-| GET    | `/letters`                        | query `cursor?`, `limit?=20`                               | 200 `{ items: LetterSummary[], nextCursor: string\|null }` sorted by `nextDeadline asc nulls last, createdAt desc` | 401                                                                            |
-| GET    | `/letters/:id`                    | –                                                          | 200 `LetterDetail`                                                                                                 | 404                                                                            |
-| GET    | `/letters/:id/file`               | –                                                          | 302 to presigned URL (TTL 5 min)                                                                                   | 404                                                                            |
-| GET    | `/letters/:id/explanations/:lang` | `lang ∈ en\|zh\|de_simple`                                 | 200 `LetterExplanation`; 202 `{ status: "GENERATING" }` if being created                                           | 404                                                                            |
-| DELETE | `/letters/:id`                    | –                                                          | 204                                                                                                                | 404                                                                            |
+| Method | Path                              | Body                                                       | Success                                                                                                            | Errors                                                                                                    |
+| ------ | --------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| POST   | `/letters`                        | `multipart/form-data` field `file`, optional `explainLang` | 201 `LetterSummary` (`status=UPLOADED`)                                                                            | 413 `FILE_TOO_LARGE`, 415 `UNSUPPORTED_TYPE`, 422 `TOO_MANY_PAGES` (> 5 pages), 503 `SERVICE_UNAVAILABLE` |
+| GET    | `/letters`                        | query `cursor?`, `limit?=20`                               | 200 `{ items: LetterSummary[], nextCursor: string\|null }` sorted by `nextDeadline asc nulls last, createdAt desc` | 401                                                                                                       |
+| GET    | `/letters/:id`                    | –                                                          | 200 `LetterDetail`                                                                                                 | 404                                                                                                       |
+| GET    | `/letters/:id/file`               | –                                                          | 302 to presigned URL (TTL 5 min)                                                                                   | 404                                                                                                       |
+| GET    | `/letters/:id/explanations/:lang` | `lang ∈ en\|zh\|de_simple`                                 | 200 `LetterExplanation`; 202 `{ status: "GENERATING" }` if being created                                           | 404                                                                                                       |
+| DELETE | `/letters/:id`                    | –                                                          | 204                                                                                                                | 404                                                                                                       |
 
 ```ts
 LetterSummary = {

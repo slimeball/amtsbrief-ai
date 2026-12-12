@@ -71,6 +71,7 @@ export const ApiErrorCode = z.enum([
   "LETTER_NOT_FOUND",
   "LETTER_NOT_READY",
   "INTERNAL_ERROR",
+  "SERVICE_UNAVAILABLE",
 ]);
 export type ApiErrorCode = z.infer<typeof ApiErrorCode>;
 
