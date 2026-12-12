@@ -45,6 +45,16 @@ Real providers: `OCR_PROVIDER=tesseract` (needs `pdftoppm` from poppler-utils; t
 `deu.traineddata` once unless `TESSERACT_LANG_PATH` is set). `LLM_PROVIDER=mistral|azure-openai|openai`
 with `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`.
 
+## Smoke test against real services
+
+```bash
+/workspace/localinfra/infra.sh start   # Postgres, Redis, MinIO without Docker (see that folder's README)
+cd apps/api && set -a && . ./.env && set +a && npx prisma migrate deploy && node dist/main.js &
+SAMPLES=<path to samples/> ./apps/api/scripts/smoke.sh   # register → upload → READY → explanations → DELETE → DB + MinIO gone, 413/415/422, /health 503
+```
+
+The script needs `curl`, `jq`, `psql`, `mc`, `pdfunite` and `redis-server`; it never stops the shared Redis (it uses a throw-away one on :6391).
+
 ## Scripts
 
 `typecheck`, `lint`, `test` (Vitest; no Postgres/Redis/S3 needed — in-memory fakes), `test:cov`,

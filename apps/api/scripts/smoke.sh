@@ -102,7 +102,7 @@ eq "second DELETE = 404" "$(code -b "$JAR" -X DELETE "$API/api/v1/letters/$LID")
 if [ -f "$API_DIR/dist/main.js" ] && command -v redis-server >/dev/null && [ -z "${SKIP_REDIS_DOWN:-}" ]; then
   redis-server --port 6391 --bind 127.0.0.1 --save "" --appendonly no >/dev/null & PIDR=$!
   sleep 1
-  ( cd "$API_DIR" && PORT=4001 REDIS_URL=redis://127.0.0.1:6391 node dist/main.js >"$TMP/api2.log" 2>&1 ) & PID2=$!
+  ( cd "$API_DIR" && PORT=4001 REDIS_URL=redis://127.0.0.1:6391 exec node dist/main.js >"$TMP/api2.log" 2>&1 ) & PID2=$!
   for _ in $(seq 1 60); do C=$(code http://localhost:4001/health); [ "$C" = 200 ] && break; sleep 0.5; done
   eq "second instance healthy before redis stops" "$C" 200
   kill "$PIDR"; wait "$PIDR" 2>/dev/null; PIDR=
