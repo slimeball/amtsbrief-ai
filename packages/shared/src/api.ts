@@ -60,6 +60,7 @@ export const ApiErrorCode = z.enum([
   "FILE_TOO_LARGE",
   "UNSUPPORTED_TYPE",
   "TOO_MANY_PAGES",
+  "NOT_FOUND",
   "LETTER_NOT_FOUND",
   "LETTER_NOT_READY",
   "INTERNAL_ERROR",
