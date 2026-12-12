@@ -26,11 +26,31 @@ describe("ExplanationPanel", () => {
     expect(await axe(container, AXE_OPTIONS)).toHaveNoViolations();
   });
 
+  it("announces a short status instead of making the explanation body a live region", async () => {
+    vi.spyOn(api, "getExplanation").mockResolvedValue({
+      state: "ready",
+      explanation: SAMPLE_EXPLANATIONS.zh,
+    });
+    renderWithProviders(<ExplanationPanel letterId="id" lang="zh" onLangChange={vi.fn()} />);
+    const body = await screen.findByTestId("explanation-body");
+    expect(body.closest("[aria-live]")).toBeNull();
+    expect(body.closest("[aria-busy]")).not.toBeNull();
+    const status = screen.getByRole("status");
+    expect(status).toHaveAttribute("aria-live", "polite");
+    expect(status).toHaveTextContent("Explanation in 中文 (Chinese) loaded.");
+    expect(status).not.toHaveTextContent("税务局");
+  });
+
   it("shows a polite generating state for 202 GENERATING", async () => {
     vi.spyOn(api, "getExplanation").mockResolvedValue({ state: "generating" });
     renderWithProviders(<ExplanationPanel letterId="id" lang="en" onLangChange={vi.fn()} />);
-    const text = await screen.findByText("Generating the explanation…");
-    expect(text.closest("[aria-live]")).toHaveAttribute("aria-busy", "true");
+    const status = await screen.findByRole("status");
+    expect(status).toHaveTextContent("Generating the explanation…");
+    const visible = screen.getByText("Generating the explanation…", {
+      selector: "p:not(.sr-only)",
+    });
+    expect(visible.closest("[aria-busy]")).toHaveAttribute("aria-busy", "true");
+    expect(visible.closest("[aria-live]")).toBeNull();
     expect(screen.queryByTestId("explanation-body")).not.toBeInTheDocument();
   });
 

@@ -67,53 +67,63 @@ export function ExplanationPanel({
           </AlertDescription>
         </Alert>
       ) : (
-        <div aria-live="polite" aria-busy={generating}>
-          {generating || query.data?.state !== "ready" ? (
-            <p className="text-muted-foreground">{t("generating")}</p>
-          ) : (
-            <div
-              data-testid="explanation-body"
-              lang={explainLangTag(lang)}
-              className="flex flex-col gap-4"
-            >
-              <div>
-                <h3 className="font-semibold">{t("summary")}</h3>
-                <p>{query.data.explanation.summary}</p>
+        <>
+          {/* Only a short status is announced; the explanation text itself is not a live region. */}
+          <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+            {query.data?.state === "ready"
+              ? t("loaded", { language: tLang(lang) })
+              : generating
+                ? t("generating")
+                : ""}
+          </p>
+          <div aria-busy={generating}>
+            {generating || query.data?.state !== "ready" ? (
+              <p className="text-muted-foreground">{t("generating")}</p>
+            ) : (
+              <div
+                data-testid="explanation-body"
+                lang={explainLangTag(lang)}
+                className="flex flex-col gap-4"
+              >
+                <div>
+                  <h3 className="font-semibold">{t("summary")}</h3>
+                  <p>{query.data.explanation.summary}</p>
+                </div>
+                {query.data.explanation.whatYouNeedToDo.length > 0 && (
+                  <div>
+                    <h3 className="font-semibold">{t("whatToDo")}</h3>
+                    <ul className="list-disc pl-6">
+                      {query.data.explanation.whatYouNeedToDo.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {query.data.explanation.consequencesIfIgnored && (
+                  <div>
+                    <h3 className="font-semibold">{t("consequences")}</h3>
+                    <p>{query.data.explanation.consequencesIfIgnored}</p>
+                  </div>
+                )}
+                {query.data.explanation.glossary.length > 0 && (
+                  <div>
+                    <h3 className="font-semibold">{t("glossary")}</h3>
+                    <dl className={cn("grid gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr]")}>
+                      {query.data.explanation.glossary.map((g) => (
+                        <div key={g.termDe} className="contents">
+                          <dt lang="de" className="font-medium">
+                            {g.termDe}
+                          </dt>
+                          <dd className="mb-2 sm:mb-0">{g.explanation}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                )}
               </div>
-              {query.data.explanation.whatYouNeedToDo.length > 0 && (
-                <div>
-                  <h3 className="font-semibold">{t("whatToDo")}</h3>
-                  <ul className="list-disc pl-6">
-                    {query.data.explanation.whatYouNeedToDo.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              {query.data.explanation.consequencesIfIgnored && (
-                <div>
-                  <h3 className="font-semibold">{t("consequences")}</h3>
-                  <p>{query.data.explanation.consequencesIfIgnored}</p>
-                </div>
-              )}
-              {query.data.explanation.glossary.length > 0 && (
-                <div>
-                  <h3 className="font-semibold">{t("glossary")}</h3>
-                  <dl className={cn("grid gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr]")}>
-                    {query.data.explanation.glossary.map((g) => (
-                      <div key={g.termDe} className="contents">
-                        <dt lang="de" className="font-medium">
-                          {g.termDe}
-                        </dt>
-                        <dd className="mb-2 sm:mb-0">{g.explanation}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        </>
       )}
     </section>
   );

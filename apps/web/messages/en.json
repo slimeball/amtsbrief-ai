@@ -124,7 +124,8 @@
     "due": "due {date}",
     "required": "required",
     "optional": "optional",
-    "statusAnnouncement": "Status: {status}"
+    "statusAnnouncement": "Status: {status}",
+    "loaded": "Explanation in {language} loaded."
   },
   "Warnings": {
     "LOW_OCR_CONFIDENCE": "The text was hard to read. Please check the extracted values against the original.",

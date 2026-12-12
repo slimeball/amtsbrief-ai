@@ -124,7 +124,8 @@
     "due": "fällig am {date}",
     "required": "Pflicht",
     "optional": "optional",
-    "statusAnnouncement": "Status: {status}"
+    "statusAnnouncement": "Status: {status}",
+    "loaded": "Erklärung auf {language} geladen."
   },
   "Warnings": {
     "LOW_OCR_CONFIDENCE": "Der Text war schwer lesbar. Bitte prüfe die Werte anhand des Originals.",
@@ -187,7 +188,7 @@
     "LETTER_NOT_READY": "Dieser Brief konnte nicht verarbeitet werden, daher gibt es keine Erklärung.",
     "INTERNAL_ERROR": "Auf dem Server ist ein Fehler aufgetreten. Bitte versuche es später erneut.",
     "NOT_FOUND": "Das Angeforderte wurde nicht gefunden.",
-    "SERVICE_UNAVAILABLE": "Der Dienst ist vorübergehend nicht verfügbar. Bitte versuchen Sie es später erneut.",
+    "SERVICE_UNAVAILABLE": "Der Dienst ist vorübergehend nicht verfügbar. Bitte versuche es später erneut.",
     "UNKNOWN": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
   },
   "NotFound": {
