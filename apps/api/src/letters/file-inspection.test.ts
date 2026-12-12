@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EXE, HEIC, JPEG, PNG, pdfWithPages } from "../../test/files.js";
+import { EXE, HEIC, JPEG, PNG, heifWithBrand, pdfWithPages } from "../../test/files.js";
 import { inspectUpload, sanitiseFileName } from "./file-inspection.js";
 
 describe("inspectUpload (AC2.1, AC2.2)", () => {
@@ -9,6 +9,24 @@ describe("inspectUpload (AC2.1, AC2.2)", () => {
     ["HEIC", HEIC, "image/heic", "heic"],
   ])("detects %s by magic bytes", async (_n, buf, mimeType, ext) => {
     await expect(inspectUpload(buf)).resolves.toEqual({ mimeType, ext, pageCount: 1 });
+  });
+
+  it.each([
+    ["heic", "image/heic", "heic"],
+    ["heix", "image/heic", "heic"],
+    ["mif1", "image/heif", "heif"],
+    ["heif", "image/heif", "heif"],
+  ])("accepts HEIF family brand %s as %s", async (brand, mimeType, ext) => {
+    await expect(inspectUpload(heifWithBrand(brand))).resolves.toEqual({
+      mimeType,
+      ext,
+      pageCount: 1,
+    });
+  });
+
+  it("does not accept AVIF or MP4 video that share the ftyp container", async () => {
+    await expect(inspectUpload(heifWithBrand("avif"))).rejects.toMatchObject({ status: 415 });
+    await expect(inspectUpload(heifWithBrand("isom"))).rejects.toMatchObject({ status: 415 });
   });
 
   it("counts PDF pages", async () => {

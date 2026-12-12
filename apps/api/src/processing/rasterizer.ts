@@ -20,6 +20,7 @@ export class Rasterizer {
       case "image/png":
         return [file];
       case "image/heic":
+      case "image/heif":
         return [Buffer.from(await heicConvert({ buffer: file, format: "JPEG", quality: 0.95 }))];
       case "application/pdf":
         return this.pdfToPngs(file);

@@ -8,7 +8,7 @@ export type AcceptedMime = (typeof UPLOAD_LIMITS.mimeTypes)[number];
 
 export interface InspectedFile {
   mimeType: AcceptedMime;
-  ext: "pdf" | "jpg" | "png" | "heic";
+  ext: "pdf" | "jpg" | "png" | "heic" | "heif";
   /** Known for PDFs at upload time; images are single-page. */
   pageCount: number;
 }
@@ -18,7 +18,20 @@ const EXT: Record<AcceptedMime, InspectedFile["ext"]> = {
   "image/jpeg": "jpg",
   "image/png": "png",
   "image/heic": "heic",
+  "image/heif": "heif",
 };
+
+const HEIC_BRANDS = new Set(["heic", "heix", "heim", "heis"]);
+const HEIF_BRANDS = new Set(["mif1", "heif"]);
+
+/** HEIC/HEIF by the ISO-BMFF `ftyp` major brand (file-type reports brand "heif" as video/mp4). */
+function detectHeif(buffer: Buffer): "image/heic" | "image/heif" | undefined {
+  if (buffer.length < 12 || buffer.toString("latin1", 4, 8) !== "ftyp") return undefined;
+  const brand = buffer.toString("latin1", 8, 12);
+  if (HEIC_BRANDS.has(brand)) return "image/heic";
+  if (HEIF_BRANDS.has(brand)) return "image/heif";
+  return undefined;
+}
 
 /**
  * Determines the real file type from magic bytes (AC2.2) — the client's file name and
@@ -35,13 +48,12 @@ export async function inspectUpload(buffer: Buffer): Promise<InspectedFile> {
       },
     );
   }
-  const detected = await fileTypeFromBuffer(buffer);
-  const mime = detected?.mime === "image/heif" ? undefined : detected?.mime;
+  const mime = detectHeif(buffer) ?? (await fileTypeFromBuffer(buffer))?.mime;
   if (!mime || !(UPLOAD_LIMITS.mimeTypes as readonly string[]).includes(mime)) {
     throw new AppError(
       "UNSUPPORTED_TYPE",
       HttpStatus.UNSUPPORTED_MEDIA_TYPE,
-      "Only PDF, JPG, PNG and HEIC files are supported.",
+      "Only PDF, JPG, PNG and HEIC/HEIF files are supported.",
       {
         allowed: [...UPLOAD_LIMITS.mimeTypes],
       },

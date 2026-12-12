@@ -23,5 +23,14 @@ export const HEIC = Buffer.concat([
   Buffer.from("mif1heic"),
   Buffer.alloc(32),
 ]);
+/** HEIF with major brand `brand` (mif1, heif, heix, ...). */
+export const heifWithBrand = (brand: string): Buffer =>
+  Buffer.concat([
+    Buffer.from([0, 0, 0, 0x18]),
+    Buffer.from("ftyp" + brand),
+    Buffer.from([0, 0, 0, 0]),
+    Buffer.from("mif1heic"),
+    Buffer.alloc(32),
+  ]);
 /** A Windows executable — must be rejected even when named "letter.pdf". */
 export const EXE = Buffer.concat([Buffer.from("MZ"), Buffer.alloc(200)]);
