@@ -1,6 +1,9 @@
 import { Module } from "@nestjs/common";
 import { APP_FILTER, APP_GUARD } from "@nestjs/core";
 import { ThrottlerModule } from "@nestjs/throttler";
+import { RedisThrottlerStorage } from "./auth/redis-throttler.storage.js";
+import type { Env } from "./config/env.js";
+import { APP_ENV } from "./config/tokens.js";
 import { AiModule } from "./ai/ai.module.js";
 import { AuthModule } from "./auth/auth.module.js";
 import { AppThrottlerGuard } from "./auth/throttler.guard.js";
@@ -21,7 +24,15 @@ import { StorageModule } from "./storage/storage.module.js";
     StorageModule,
     AiModule,
     // In-memory throttling is fine for one API instance; use Redis storage when scaling out.
-    ThrottlerModule.forRoot([{ name: "default", ttl: 60_000, limit: 120 }]),
+    // Counters live in Redis (shared across replicas); falls back to memory while Redis is down.
+    ThrottlerModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [APP_ENV],
+      useFactory: (env: Env) => ({
+        throttlers: [{ name: "default", ttl: 60_000, limit: 120 }],
+        storage: env.NODE_ENV === "test" ? undefined : new RedisThrottlerStorage(env.REDIS_URL),
+      }),
+    }),
     AuthModule,
     LettersModule,
     HealthModule,
