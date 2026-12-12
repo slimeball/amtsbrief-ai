@@ -28,7 +28,7 @@ model Letter {
   userId        String       @db.Uuid
   user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   status        LetterStatus @default(UPLOADED)
-  failureReason String?
+  failureReason String?                         // FailureReason enum from shared
   storageKey    String                         // users/{userId}/letters/{id}/original.{ext}
   mimeType      String
   sizeBytes     Int

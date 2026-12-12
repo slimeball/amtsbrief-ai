@@ -14,6 +14,10 @@ export type Urgency = z.infer<typeof Urgency>;
 export const LetterStatus = z.enum(["UPLOADED", "OCR_PROCESSING", "ANALYZING", "READY", "FAILED"]);
 export type LetterStatus = z.infer<typeof LetterStatus>;
 
+/** Machine-readable reason stored in Letter.failureReason when status = FAILED. */
+export const FailureReason = z.enum(["OCR_FAILED", "ANALYSIS_FAILED", "ANALYSIS_INVALID_OUTPUT"]);
+export type FailureReason = z.infer<typeof FailureReason>;
+
 export const LetterCategory = z.enum([
   "TAX", // Finanzamt
   "RESIDENCE", // Ausländerbehörde

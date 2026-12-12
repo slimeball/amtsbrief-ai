@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { LetterCategory, LetterStatus, UiLocale, Urgency, IsoDate } from "./schemas/common.js";
+import {
+  FailureReason,
+  LetterCategory,
+  LetterStatus,
+  UiLocale,
+  Urgency,
+  IsoDate,
+} from "./schemas/common.js";
 import { LetterAnalysisSchema } from "./schemas/letter-analysis.js";
 
 export const UserDto = z.object({
@@ -32,7 +39,7 @@ export const LetterSummaryDto = z.object({
 export type LetterSummaryDto = z.infer<typeof LetterSummaryDto>;
 
 export const LetterDetailDto = LetterSummaryDto.extend({
-  failureReason: z.string().nullable(),
+  failureReason: FailureReason.nullable(),
   mimeType: z.string(),
   pageCount: z.number().int().nullable(),
   ocrText: z.string().nullable(),
