@@ -1,12 +1,36 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
-import { proxyToApi } from "./api-proxy";
+import { MAX_PROXY_BODY_BYTES, proxyToApi } from "./api-proxy";
 
 function upstream(response: Response) {
   return vi.fn<typeof fetch>().mockResolvedValue(response);
 }
 
 describe("proxyToApi", () => {
+  it("rejects a declared Content-Length above the upload limit with 413 FILE_TOO_LARGE, without forwarding", async () => {
+    const fetchMock = upstream(new Response(null, { status: 201 }));
+    const request = new Request("http://web/api/v1/letters", {
+      method: "POST",
+      body: "x",
+      headers: { "content-length": String(MAX_PROXY_BODY_BYTES + 1) },
+    });
+    const res = await proxyToApi(request, "http://api:4000", fetchMock);
+    expect(res.status).toBe(413);
+    expect((await res.json()).error.code).toBe("FILE_TOO_LARGE");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("forwards a body at the limit", async () => {
+    const fetchMock = upstream(new Response(null, { status: 201 }));
+    const request = new Request("http://web/api/v1/letters", {
+      method: "POST",
+      body: "x",
+      headers: { "content-length": String(MAX_PROXY_BODY_BYTES) },
+    });
+    expect((await proxyToApi(request, "http://api:4000", fetchMock)).status).toBe(201);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("answers 502 in the API error shape when API_PROXY_TARGET is missing", async () => {
     const res = await proxyToApi(
       new Request("http://web/api/v1/letters"),

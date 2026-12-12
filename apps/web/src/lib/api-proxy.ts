@@ -1,3 +1,5 @@
+import { UPLOAD_LIMITS } from "@amtsbrief/shared";
+
 // "expect" (curl sends 100-continue for big bodies) is unsupported by undici fetch.
 const DROP_REQUEST = new Set([
   "host",
@@ -15,9 +17,14 @@ const DROP_RESPONSE = new Set([
   "content-length",
 ]);
 
-function bad(status: number, message: string): Response {
-  return Response.json({ error: { code: "INTERNAL_ERROR", message } }, { status });
+function bad(status: number, code: string, message: string): Response {
+  return Response.json({ error: { code, message } }, { status });
 }
+
+/** Room for multipart boundaries, part headers and the optional explainLang field. */
+export const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
+/** Largest request body the proxy forwards: the shared upload limit plus multipart overhead. */
+export const MAX_PROXY_BODY_BYTES = UPLOAD_LIMITS.maxBytes + MULTIPART_OVERHEAD_BYTES;
 
 /**
  * Forwards a same-origin /api/v1/** request to the NestJS API. `target` comes from the
@@ -33,13 +40,21 @@ export async function proxyToApi(
   target: string | undefined,
   fetchImpl: typeof fetch = fetch,
 ): Promise<Response> {
-  if (!target) return bad(502, "API_PROXY_TARGET is not configured");
+  // Reject oversized uploads before reading/forwarding the body (docs/api.md: 413 FILE_TOO_LARGE).
+  // Bodies sent without Content-Length (chunked) are still limited by the API itself.
+  const declaredLength = Number(request.headers.get("content-length"));
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_PROXY_BODY_BYTES) {
+    await request.body?.cancel().catch(() => undefined);
+    return bad(413, "FILE_TOO_LARGE", "Request body exceeds the upload limit");
+  }
+
+  if (!target) return bad(502, "INTERNAL_ERROR", "API_PROXY_TARGET is not configured");
   const incoming = new URL(request.url);
   let url: URL;
   try {
     url = new URL(incoming.pathname + incoming.search, target);
   } catch {
-    return bad(502, "API_PROXY_TARGET is not a valid URL");
+    return bad(502, "INTERNAL_ERROR", "API_PROXY_TARGET is not a valid URL");
   }
 
   const headers = new Headers();
@@ -59,7 +74,7 @@ export async function proxyToApi(
     } as RequestInit);
   } catch (error) {
     console.error("api proxy failed", error);
-    return bad(502, "The API is unreachable");
+    return bad(502, "INTERNAL_ERROR", "The API is unreachable");
   }
 
   const responseHeaders = new Headers();
