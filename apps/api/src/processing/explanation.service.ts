@@ -83,11 +83,17 @@ export class ExplanationService {
       (d) => (d.language === job.language ? [] : [`language: expected "${job.language}"`]),
     );
     if (!(await this.prisma.letter.count({ where: { id: letter.id } }))) return;
-    await this.prisma.explanation.upsert({
-      where: { letterId_language: { letterId: letter.id, language: job.language } },
-      create: { letterId: letter.id, language: job.language, data: result.data },
-      update: { data: result.data },
-    });
+    try {
+      await this.prisma.explanation.upsert({
+        where: { letterId_language: { letterId: letter.id, language: job.language } },
+        create: { letterId: letter.id, language: job.language, data: result.data },
+        update: { data: result.data },
+      });
+    } catch (err) {
+      // Deleted between the check and the write (cascade removes explanations): nothing to do.
+      if (!(await this.prisma.letter.count({ where: { id: letter.id } }))) return;
+      throw err;
+    }
     this.logger.log(`letter ${letter.id} explanation ${job.language} cached`);
   }
 }

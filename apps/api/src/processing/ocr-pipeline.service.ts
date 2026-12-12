@@ -25,7 +25,14 @@ export class OcrPipelineService {
     if (!letter) return; // deleted while queued
     if (!(await this.letters.setStatus(letter.id, "OCR_PROCESSING"))) return;
 
-    const file = await this.storage.get(letter.storageKey);
+    let file: Buffer;
+    try {
+      file = await this.storage.get(letter.storageKey);
+    } catch (err) {
+      // Deleted mid-processing: the object is gone together with the row. Stop quietly.
+      if (!(await this.prisma.letter.count({ where: { id: letter.id } }))) return;
+      throw err;
+    }
     const pages = this.ocr.needsImages ? await this.rasterizer.toPages(file, letter.mimeType) : [];
     const result = await this.ocr.recognize({ pages, originalName: letter.originalName });
 

@@ -1,3 +1,4 @@
+import type { FailureReason } from "@amtsbrief/shared";
 import { randomUUID } from "node:crypto";
 import { HttpStatus, Inject, Injectable, Logger } from "@nestjs/common";
 import type { ExplainLang, LetterDetailDto, LetterSummaryDto, UiLocale } from "@amtsbrief/shared";
@@ -114,6 +115,7 @@ export class LettersService {
 
   /** Removes all stored objects and the DB row (cascade). Shared by F9 and the retention job. */
   async hardDelete(letter: { id: string; userId: string }): Promise<void> {
+    await this.queues.removeLetterJobs(letter.id);
     await this.storage.deletePrefix(letterPrefix(letter.userId, letter.id));
     await this.prisma.letter.deleteMany({ where: { id: letter.id } });
     this.logger.log(`letter ${letter.id} deleted`);
@@ -123,7 +125,7 @@ export class LettersService {
   async setStatus(
     id: string,
     status: LetterStatus,
-    failureReason: string | null = null,
+    failureReason: FailureReason | null = null,
   ): Promise<boolean> {
     const res = await this.prisma.letter.updateMany({
       where: { id },

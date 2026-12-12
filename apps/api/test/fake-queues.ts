@@ -22,6 +22,14 @@ export class FakeQueues extends PipelineQueues {
       this.explain.push(job);
     return Promise.resolve();
   }
+  removed: string[] = [];
+  removeLetterJobs(letterId: string) {
+    this.removed.push(letterId);
+    this.ocr = this.ocr.filter((j) => j.letterId !== letterId);
+    this.analyze = this.analyze.filter((j) => j.letterId !== letterId);
+    this.explain = this.explain.filter((j) => j.letterId !== letterId);
+    return Promise.resolve();
+  }
   ping() {
     return Promise.resolve();
   }

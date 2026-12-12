@@ -38,4 +38,9 @@ export abstract class PipelineQueues {
   /** Idempotent: one pending job per (letter, language). */
   abstract enqueueExplain(job: ExplainJob): Promise<void>;
   abstract ping(): Promise<void>;
+  /**
+   * Removes this letter's pending ocr/analyze/explain jobs (deterministic ids). Active jobs cannot be
+   * removed; workers re-check that the letter still exists before writing. Never throws.
+   */
+  abstract removeLetterJobs(letterId: string): Promise<void>;
 }

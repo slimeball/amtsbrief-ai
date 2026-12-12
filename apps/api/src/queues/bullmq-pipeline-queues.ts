@@ -12,6 +12,9 @@ import {
   PipelineQueues,
 } from "./queues.js";
 
+const EXPLAIN_LANGS = ["en", "zh", "de_simple"] as const;
+const REMOVE_TIMEOUT_MS = 3_000;
+
 @Injectable()
 export class BullmqPipelineQueues extends PipelineQueues {
   constructor(
@@ -38,6 +41,29 @@ export class BullmqPipelineQueues extends PipelineQueues {
     // A failed job with the same id would block re-adding; clear it so the user can retry.
     if (existing && (await existing.isFailed())) await existing.remove();
     await this.analyze.add("explain", job, { ...PIPELINE_JOB_OPTIONS, attempts: 3, jobId });
+  }
+
+  async removeLetterJobs(letterId: string): Promise<void> {
+    const ids: [Queue, string][] = [
+      [this.ocr, letterId],
+      [this.analyze, `analyze-${letterId}`],
+      ...EXPLAIN_LANGS.map((l): [Queue, string] => [this.analyze, `explain-${letterId}-${l}`]),
+    ];
+    const work = Promise.all(
+      ids.map(async ([queue, id]) => {
+        try {
+          await queue.remove(id);
+        } catch {
+          // Locked by an active worker: it will notice the deleted letter and stop.
+        }
+      }),
+    );
+    let timer: NodeJS.Timeout | undefined;
+    const timeout = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, REMOVE_TIMEOUT_MS);
+      timer.unref();
+    });
+    await Promise.race([work, timeout]).finally(() => clearTimeout(timer));
   }
 
   async ping(): Promise<void> {

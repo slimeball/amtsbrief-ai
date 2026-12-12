@@ -1,4 +1,3 @@
-import { ApiErrorCode } from "@amtsbrief/shared";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { EXE, heifWithBrand, pdfWithPages } from "./files.js";
@@ -133,6 +132,8 @@ describe("letters (HTTP)", () => {
     expect(t.storage.objects.size).toBe(0);
     expect(t.prisma.analyses).toHaveLength(0);
     expect(t.prisma.explanations).toHaveLength(0);
+    expect(t.queues.removed).toEqual([body.id]);
+    expect(t.queues.ocr).toEqual([]);
     await http.get(`${API}/letters/${body.id}`).set("Cookie", cookie).expect(404);
     expect((await http.get(`${API}/letters`).set("Cookie", cookie)).body.items).toEqual([]);
   });
