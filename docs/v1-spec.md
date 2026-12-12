@@ -88,3 +88,9 @@ Sign in → Upload → [status: UPLOADED → OCR_PROCESSING → ANALYZING → RE
 
 ## 6. Definition of Done (v1)
 All ACs above pass, CI green, `docker compose up` runs the full stack locally, README quick-start works on a clean machine, demo deployed.
+
+## 7. Data retention
+- Original file, OCR text, analysis and explanations are kept **until the user deletes the letter** (v2 adds account deletion + export).
+- Letters stuck in `FAILED` are purged automatically after **30 days** (daily BullMQ repeatable job).
+- Raster images created during OCR are temporary and deleted as soon as the job finishes.
+- Account deletion (v2) cascades to all letters and storage objects within 24 h.
