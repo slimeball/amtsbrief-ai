@@ -3,7 +3,7 @@
 import type { ExplainLang } from "@amtsbrief/shared";
 import { useTranslations } from "next-intl";
 import { useId } from "react";
-import { translateError } from "@/lib/api/errors";
+import { ApiRequestError, translateError } from "@/lib/api/errors";
 import { useExplanation } from "@/lib/api/queries";
 import { EXPLAIN_LANGS, explainLangTag } from "@/lib/explain-lang";
 import { cn } from "@/lib/utils";
@@ -26,6 +26,8 @@ export function ExplanationPanel({
   const tCommon = useTranslations("Common");
   const query = useExplanation(letterId, lang, true);
   const labelId = useId();
+  // 409 LETTER_NOT_READY means the letter FAILED: it will never succeed, so don't offer a retry.
+  const isFinal = query.error instanceof ApiRequestError && query.error.status === 409;
   const generating = query.isPending || query.data?.state === "generating";
 
   return (
@@ -57,9 +59,11 @@ export function ExplanationPanel({
         <Alert variant="destructive" role="alert">
           <AlertDescription className="flex flex-wrap items-center gap-3">
             {t("explanationError")} {translateError(tErr, query.error)}
-            <Button variant="outline" size="sm" onClick={() => query.refetch()}>
-              {tCommon("retry")}
-            </Button>
+            {!isFinal && (
+              <Button variant="outline" size="sm" onClick={() => query.refetch()}>
+                {tCommon("retry")}
+              </Button>
+            )}
           </AlertDescription>
         </Alert>
       ) : (

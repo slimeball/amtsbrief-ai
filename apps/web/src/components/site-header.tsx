@@ -32,7 +32,7 @@ export function SiteHeader() {
                 variant="ghost"
                 size="sm"
                 disabled={logout.isPending}
-                onClick={() => logout.mutate(undefined, { onSettled: () => router.push("/login") })}
+                onClick={() => logout.mutate(undefined, { onSuccess: () => router.push("/login") })}
               >
                 {t("Nav.logout")}
               </Button>
@@ -56,6 +56,11 @@ export function SiteHeader() {
           <LocaleSwitcher />
         </nav>
       </div>
+      {logout.isError && (
+        <p role="alert" className="mx-auto max-w-5xl px-4 pb-3 text-sm text-destructive">
+          {t("Nav.logoutFailed")}
+        </p>
+      )}
     </header>
   );
 }

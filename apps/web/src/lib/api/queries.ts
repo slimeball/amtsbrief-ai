@@ -3,7 +3,7 @@
 import type { ExplainLang, LetterDetailDto, LetterStatus } from "@amtsbrief/shared";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
-import { ApiRequestError } from "./errors";
+import { ApiRequestError, isSessionExpired } from "./errors";
 
 export const LETTER_POLL_INTERVAL_MS = 2000;
 export const EXPLANATION_POLL_INTERVAL_MS = 1500;
@@ -57,11 +57,21 @@ export function useRegister() {
   });
 }
 
+/**
+ * Signs out. A failed request is surfaced (the user stays signed in and can retry) instead of
+ * pretending success; a 401 means the session is already gone, which is the goal anyway.
+ */
 export function useLogout() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: api.logout,
-    onSettled: () => {
+    mutationFn: async () => {
+      try {
+        await api.logout();
+      } catch (error) {
+        if (!isSessionExpired(error)) throw error;
+      }
+    },
+    onSuccess: () => {
       qc.removeQueries({ queryKey: queryKeys.letters });
       qc.setQueryData(queryKeys.me, null);
     },
