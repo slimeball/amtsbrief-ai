@@ -1,0 +1,190 @@
+{
+  "Metadata": {
+    "title": "AmtsBrief AI",
+    "description": "Understand German official letters: plain-language explanations, deadlines and amounts."
+  },
+  "Common": {
+    "appName": "AmtsBrief AI",
+    "skipToContent": "Skip to main content",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "languageLabel": "Interface language",
+    "mockBanner": "Demo mode: data comes from a local mock API and is stored only in this browser."
+  },
+  "Locale": {
+    "en": "English",
+    "de": "Deutsch",
+    "zh": "中文"
+  },
+  "Nav": {
+    "mainLabel": "Main",
+    "letters": "My letters",
+    "upload": "Upload letter",
+    "login": "Sign in",
+    "register": "Create account",
+    "logout": "Sign out"
+  },
+  "Home": {
+    "title": "Understand your German official letters",
+    "lead": "Upload a letter from the Finanzamt, Ausländerbehörde or your health insurer. We explain it in plain English, Chinese or simple German and show what to do and by when.",
+    "ctaStart": "Get started",
+    "ctaLetters": "Go to my letters",
+    "privacy": "Personal data such as IBANs and tax IDs is masked before AI processing. You can delete a letter and all derived data at any time."
+  },
+  "Auth": {
+    "loginTitle": "Sign in",
+    "registerTitle": "Create account",
+    "email": "Email address",
+    "password": "Password",
+    "passwordHint": "At least 10 characters.",
+    "submitLogin": "Sign in",
+    "submitRegister": "Create account",
+    "submitting": "Please wait…",
+    "noAccount": "No account yet?",
+    "haveAccount": "Already have an account?",
+    "toRegister": "Create one",
+    "toLogin": "Sign in",
+    "invalidEmail": "Enter a valid email address.",
+    "passwordTooShort": "The password must be at least 10 characters.",
+    "passwordRequired": "Enter your password.",
+    "formErrors": "Please fix the errors below.",
+    "demoHint": "Demo account: {email} / {password}"
+  },
+  "Upload": {
+    "title": "Upload a letter",
+    "lead": "PDF, JPG, PNG or HEIC, up to {maxMb} MB and {maxPages} pages.",
+    "dropzoneLabel": "Choose a file or drag it here",
+    "dropzoneActive": "Drop the file to select it",
+    "chooseFile": "Choose file",
+    "takePhoto": "Take a photo",
+    "selected": "Selected file: {name} ({size})",
+    "explainLang": "Explain the letter in",
+    "submit": "Upload and analyse",
+    "submitting": "Uploading…",
+    "tooLarge": "This file is larger than {maxMb} MB.",
+    "unsupported": "This file type is not supported. Use PDF, JPG, PNG or HEIC.",
+    "empty": "This file is empty.",
+    "privacyNote": "Only upload letters addressed to you. Your file is stored privately and never shared."
+  },
+  "Letters": {
+    "title": "My letters",
+    "uploadCta": "Upload letter",
+    "emptyTitle": "No letters yet",
+    "emptyBody": "Upload your first official letter to get a plain-language explanation.",
+    "loadError": "Your letters could not be loaded.",
+    "loadMore": "Load more",
+    "unknownSender": "Sender not detected yet",
+    "received": "Received {date}",
+    "deadline": "Deadline",
+    "noDeadline": "No deadline",
+    "listLabel": "Letters, sorted by nearest deadline"
+  },
+  "Detail": {
+    "back": "Back to my letters",
+    "loadError": "This letter could not be loaded.",
+    "statusHeading": "Processing status",
+    "stepsLabel": "Processing steps",
+    "summary": "Summary",
+    "whatToDo": "What you need to do",
+    "consequences": "If you ignore this letter",
+    "glossary": "Terms explained",
+    "deadlines": "Deadlines",
+    "amounts": "Amounts",
+    "actionItems": "Checklist",
+    "references": "Reference numbers",
+    "noDeadlines": "No deadlines found.",
+    "noAmounts": "No amounts found.",
+    "legalDeadline": "Legal deadline",
+    "softDeadline": "Soft date",
+    "showSource": "Show source text",
+    "hideSource": "Hide source text",
+    "sourceLabel": "Quote from the letter",
+    "original": "Original letter",
+    "openOriginal": "Open original file",
+    "originalAlt": "Scan of the uploaded letter {name}",
+    "ocrText": "Recognised text (OCR)",
+    "ocrConfidence": "Recognition confidence: {value} %",
+    "urgencyReason": "Why this urgency",
+    "letterDate": "Letter date",
+    "subject": "Subject",
+    "explanationHeading": "Explanation",
+    "explanationLang": "Explanation language",
+    "generating": "Generating the explanation…",
+    "explanationError": "The explanation could not be loaded.",
+    "failedTitle": "Processing failed",
+    "failedBody": "We could not process this letter. You can delete it and upload a clearer copy.",
+    "delete": "Delete letter",
+    "confirmDelete": "Delete permanently",
+    "deleteQuestion": "Delete this letter, its file and all derived data? This cannot be undone.",
+    "deleting": "Deleting…",
+    "deleted": "The letter was deleted.",
+    "due": "due {date}",
+    "required": "required",
+    "optional": "optional",
+    "statusAnnouncement": "Status: {status}"
+  },
+  "Warnings": {
+    "LOW_OCR_CONFIDENCE": "The text was hard to read. Please check the extracted values against the original.",
+    "MULTIPLE_LETTERS_DETECTED": "The file seems to contain more than one letter.",
+    "NOT_AN_OFFICIAL_LETTER": "This does not look like an official letter.",
+    "PAGES_POSSIBLY_MISSING": "Some pages may be missing."
+  },
+  "Disclaimer": {
+    "title": "Not legal advice",
+    "body": "This explanation is generated automatically and may contain mistakes. For binding information, contact the authority that sent the letter or a qualified adviser."
+  },
+  "Status": {
+    "UPLOADED": "Uploaded",
+    "OCR_PROCESSING": "Reading text",
+    "ANALYZING": "Analysing",
+    "READY": "Ready",
+    "FAILED": "Failed"
+  },
+  "Urgency": {
+    "label": "Urgency: {level}",
+    "LOW": "Low",
+    "MEDIUM": "Medium",
+    "HIGH": "High",
+    "CRITICAL": "Critical"
+  },
+  "Category": {
+    "TAX": "Tax",
+    "RESIDENCE": "Residence",
+    "HEALTH_INSURANCE": "Health insurance",
+    "SOCIAL_BENEFITS": "Social benefits",
+    "BROADCAST_FEE": "Broadcast fee",
+    "REGISTRATION": "Registration",
+    "ENFORCEMENT": "Enforcement",
+    "COURT": "Court",
+    "OTHER": "Other"
+  },
+  "Direction": {
+    "TO_PAY": "To pay",
+    "TO_RECEIVE": "To receive",
+    "INFORMATIONAL": "For information"
+  },
+  "ExplainLang": {
+    "en": "English",
+    "zh": "中文 (Chinese)",
+    "de_simple": "Einfaches Deutsch (simple German)"
+  },
+  "Errors": {
+    "EMAIL_TAKEN": "An account with this email already exists.",
+    "INVALID_CREDENTIALS": "Email or password is incorrect.",
+    "RATE_LIMITED": "Too many attempts. Please wait a minute and try again.",
+    "FILE_TOO_LARGE": "The file is too large (max. 10 MB).",
+    "UNSUPPORTED_TYPE": "This file type is not supported. Use PDF, JPG, PNG or HEIC.",
+    "TOO_MANY_PAGES": "The document has more than 5 pages. Upload at most 5 pages.",
+    "LETTER_NOT_FOUND": "This letter does not exist or was deleted.",
+    "UNAUTHENTICATED": "Your session has expired. Please sign in again.",
+    "VALIDATION_ERROR": "Some input is invalid.",
+    "NETWORK_ERROR": "No connection to the server. Check your internet connection.",
+    "INVALID_RESPONSE": "The server sent an unexpected response.",
+    "UNKNOWN": "Something went wrong. Please try again."
+  },
+  "NotFound": {
+    "title": "Page not found",
+    "back": "Back to start"
+  }
+}

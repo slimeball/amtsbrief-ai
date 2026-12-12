@@ -1,0 +1,190 @@
+{
+  "Metadata": {
+    "title": "AmtsBrief AI",
+    "description": "看懂德国官方信件：通俗解释、截止日期和金额。"
+  },
+  "Common": {
+    "appName": "AmtsBrief AI",
+    "skipToContent": "跳到主要内容",
+    "loading": "加载中…",
+    "retry": "重试",
+    "cancel": "取消",
+    "languageLabel": "界面语言",
+    "mockBanner": "演示模式：数据来自本地模拟 API，只保存在当前浏览器中。"
+  },
+  "Locale": {
+    "en": "English",
+    "de": "Deutsch",
+    "zh": "中文"
+  },
+  "Nav": {
+    "mainLabel": "主导航",
+    "letters": "我的信件",
+    "upload": "上传信件",
+    "login": "登录",
+    "register": "注册",
+    "logout": "退出登录"
+  },
+  "Home": {
+    "title": "轻松看懂德国官方信件",
+    "lead": "上传税务局、外管局或医保公司的来信，我们用中文、英文或简单德语为你解释，并告诉你要做什么、截止到什么时候。",
+    "ctaStart": "开始使用",
+    "ctaLetters": "查看我的信件",
+    "privacy": "IBAN、税号等个人信息会在 AI 处理前打码。你可以随时删除信件及其所有衍生数据。"
+  },
+  "Auth": {
+    "loginTitle": "登录",
+    "registerTitle": "注册账号",
+    "email": "电子邮箱",
+    "password": "密码",
+    "passwordHint": "至少 10 个字符。",
+    "submitLogin": "登录",
+    "submitRegister": "注册",
+    "submitting": "请稍候…",
+    "noAccount": "还没有账号？",
+    "haveAccount": "已有账号？",
+    "toRegister": "立即注册",
+    "toLogin": "去登录",
+    "invalidEmail": "请输入有效的电子邮箱。",
+    "passwordTooShort": "密码至少需要 10 个字符。",
+    "passwordRequired": "请输入密码。",
+    "formErrors": "请修正下面标出的错误。",
+    "demoHint": "演示账号：{email} / {password}"
+  },
+  "Upload": {
+    "title": "上传信件",
+    "lead": "支持 PDF、JPG、PNG 或 HEIC，最大 {maxMb} MB、{maxPages} 页。",
+    "dropzoneLabel": "选择文件或拖到这里",
+    "dropzoneActive": "松开即可选择文件",
+    "chooseFile": "选择文件",
+    "takePhoto": "拍照",
+    "selected": "已选择：{name}（{size}）",
+    "explainLang": "解释语言",
+    "submit": "上传并分析",
+    "submitting": "上传中…",
+    "tooLarge": "文件超过 {maxMb} MB。",
+    "unsupported": "不支持该文件类型，请使用 PDF、JPG、PNG 或 HEIC。",
+    "empty": "文件是空的。",
+    "privacyNote": "请只上传寄给你本人的信件。文件私密存储，绝不共享。"
+  },
+  "Letters": {
+    "title": "我的信件",
+    "uploadCta": "上传信件",
+    "emptyTitle": "还没有信件",
+    "emptyBody": "上传第一封官方信件，获取通俗易懂的解释。",
+    "loadError": "无法加载你的信件。",
+    "loadMore": "加载更多",
+    "unknownSender": "尚未识别寄件方",
+    "received": "收到于 {date}",
+    "deadline": "截止日期",
+    "noDeadline": "无截止日期",
+    "listLabel": "信件列表，按最近截止日期排序"
+  },
+  "Detail": {
+    "back": "返回我的信件",
+    "loadError": "无法加载这封信。",
+    "statusHeading": "处理状态",
+    "stepsLabel": "处理步骤",
+    "summary": "摘要",
+    "whatToDo": "你需要做什么",
+    "consequences": "如果不处理会怎样",
+    "glossary": "术语解释",
+    "deadlines": "截止日期",
+    "amounts": "金额",
+    "actionItems": "待办清单",
+    "references": "编号与案号",
+    "noDeadlines": "未发现截止日期。",
+    "noAmounts": "未发现金额。",
+    "legalDeadline": "法定期限",
+    "softDeadline": "建议日期",
+    "showSource": "显示原文",
+    "hideSource": "隐藏原文",
+    "sourceLabel": "信件原文引用",
+    "original": "原始信件",
+    "openOriginal": "打开原始文件",
+    "originalAlt": "上传信件 {name} 的扫描件",
+    "ocrText": "识别出的文字（OCR）",
+    "ocrConfidence": "识别置信度：{value}%",
+    "urgencyReason": "紧急程度说明",
+    "letterDate": "信件日期",
+    "subject": "主题",
+    "explanationHeading": "解释",
+    "explanationLang": "解释语言",
+    "generating": "正在生成解释…",
+    "explanationError": "无法加载解释。",
+    "failedTitle": "处理失败",
+    "failedBody": "这封信无法处理。你可以删除它，再上传一份更清晰的副本。",
+    "delete": "删除信件",
+    "confirmDelete": "永久删除",
+    "deleteQuestion": "确定删除这封信、原始文件及所有衍生数据吗？此操作无法撤销。",
+    "deleting": "删除中…",
+    "deleted": "信件已删除。",
+    "due": "截止 {date}",
+    "required": "必做",
+    "optional": "可选",
+    "statusAnnouncement": "状态：{status}"
+  },
+  "Warnings": {
+    "LOW_OCR_CONFIDENCE": "文字识别不清晰，请对照原件核对提取的信息。",
+    "MULTIPLE_LETTERS_DETECTED": "文件中似乎包含多封信。",
+    "NOT_AN_OFFICIAL_LETTER": "这看起来不像官方信件。",
+    "PAGES_POSSIBLY_MISSING": "可能缺少部分页面。"
+  },
+  "Disclaimer": {
+    "title": "非法律建议",
+    "body": "本解释由系统自动生成，可能存在错误。如需权威信息，请联系发信机构或专业顾问。"
+  },
+  "Status": {
+    "UPLOADED": "已上传",
+    "OCR_PROCESSING": "识别文字中",
+    "ANALYZING": "分析中",
+    "READY": "已完成",
+    "FAILED": "失败"
+  },
+  "Urgency": {
+    "label": "紧急程度：{level}",
+    "LOW": "低",
+    "MEDIUM": "中",
+    "HIGH": "高",
+    "CRITICAL": "紧急"
+  },
+  "Category": {
+    "TAX": "税务",
+    "RESIDENCE": "居留",
+    "HEALTH_INSURANCE": "医疗保险",
+    "SOCIAL_BENEFITS": "社会福利",
+    "BROADCAST_FEE": "广播费",
+    "REGISTRATION": "户籍登记",
+    "ENFORCEMENT": "强制执行",
+    "COURT": "法院",
+    "OTHER": "其他"
+  },
+  "Direction": {
+    "TO_PAY": "需支付",
+    "TO_RECEIVE": "可收到",
+    "INFORMATIONAL": "仅供参考"
+  },
+  "ExplainLang": {
+    "en": "English（英文）",
+    "zh": "中文",
+    "de_simple": "Einfaches Deutsch（简单德语）"
+  },
+  "Errors": {
+    "EMAIL_TAKEN": "该邮箱已注册。",
+    "INVALID_CREDENTIALS": "邮箱或密码错误。",
+    "RATE_LIMITED": "尝试次数过多，请一分钟后再试。",
+    "FILE_TOO_LARGE": "文件过大（最大 10 MB）。",
+    "UNSUPPORTED_TYPE": "不支持该文件类型，请使用 PDF、JPG、PNG 或 HEIC。",
+    "TOO_MANY_PAGES": "文档超过 5 页，请最多上传 5 页。",
+    "LETTER_NOT_FOUND": "这封信不存在或已被删除。",
+    "UNAUTHENTICATED": "登录已过期，请重新登录。",
+    "VALIDATION_ERROR": "部分输入无效。",
+    "NETWORK_ERROR": "无法连接服务器，请检查网络。",
+    "INVALID_RESPONSE": "服务器返回了意外的数据。",
+    "UNKNOWN": "出了点问题，请重试。"
+  },
+  "NotFound": {
+    "title": "页面不存在",
+    "back": "返回首页"
+  }
+}

@@ -1,0 +1,190 @@
+{
+  "Metadata": {
+    "title": "AmtsBrief AI",
+    "description": "Behördenbriefe verstehen: verständliche Erklärungen, Fristen und Beträge."
+  },
+  "Common": {
+    "appName": "AmtsBrief AI",
+    "skipToContent": "Zum Hauptinhalt springen",
+    "loading": "Wird geladen…",
+    "retry": "Erneut versuchen",
+    "cancel": "Abbrechen",
+    "languageLabel": "Sprache der Oberfläche",
+    "mockBanner": "Demo-Modus: Die Daten stammen aus einer lokalen Mock-API und werden nur in diesem Browser gespeichert."
+  },
+  "Locale": {
+    "en": "English",
+    "de": "Deutsch",
+    "zh": "中文"
+  },
+  "Nav": {
+    "mainLabel": "Hauptmenü",
+    "letters": "Meine Briefe",
+    "upload": "Brief hochladen",
+    "login": "Anmelden",
+    "register": "Konto erstellen",
+    "logout": "Abmelden"
+  },
+  "Home": {
+    "title": "Behördenbriefe einfach verstehen",
+    "lead": "Lade einen Brief vom Finanzamt, der Ausländerbehörde oder deiner Krankenkasse hoch. Wir erklären ihn auf Englisch, Chinesisch oder in einfachem Deutsch und zeigen, was bis wann zu tun ist.",
+    "ctaStart": "Jetzt starten",
+    "ctaLetters": "Zu meinen Briefen",
+    "privacy": "Persönliche Daten wie IBAN und Steuer-ID werden vor der KI-Verarbeitung maskiert. Du kannst einen Brief samt aller abgeleiteten Daten jederzeit löschen."
+  },
+  "Auth": {
+    "loginTitle": "Anmelden",
+    "registerTitle": "Konto erstellen",
+    "email": "E-Mail-Adresse",
+    "password": "Passwort",
+    "passwordHint": "Mindestens 10 Zeichen.",
+    "submitLogin": "Anmelden",
+    "submitRegister": "Konto erstellen",
+    "submitting": "Bitte warten…",
+    "noAccount": "Noch kein Konto?",
+    "haveAccount": "Schon registriert?",
+    "toRegister": "Konto erstellen",
+    "toLogin": "Anmelden",
+    "invalidEmail": "Gib eine gültige E-Mail-Adresse ein.",
+    "passwordTooShort": "Das Passwort muss mindestens 10 Zeichen lang sein.",
+    "passwordRequired": "Gib dein Passwort ein.",
+    "formErrors": "Bitte korrigiere die markierten Felder.",
+    "demoHint": "Demo-Konto: {email} / {password}"
+  },
+  "Upload": {
+    "title": "Brief hochladen",
+    "lead": "PDF, JPG, PNG oder HEIC, bis {maxMb} MB und {maxPages} Seiten.",
+    "dropzoneLabel": "Datei auswählen oder hierher ziehen",
+    "dropzoneActive": "Datei loslassen, um sie auszuwählen",
+    "chooseFile": "Datei auswählen",
+    "takePhoto": "Foto aufnehmen",
+    "selected": "Ausgewählte Datei: {name} ({size})",
+    "explainLang": "Brief erklären auf",
+    "submit": "Hochladen und analysieren",
+    "submitting": "Wird hochgeladen…",
+    "tooLarge": "Die Datei ist größer als {maxMb} MB.",
+    "unsupported": "Dieser Dateityp wird nicht unterstützt. Verwende PDF, JPG, PNG oder HEIC.",
+    "empty": "Die Datei ist leer.",
+    "privacyNote": "Lade nur Briefe hoch, die an dich gerichtet sind. Deine Datei wird privat gespeichert und nie weitergegeben."
+  },
+  "Letters": {
+    "title": "Meine Briefe",
+    "uploadCta": "Brief hochladen",
+    "emptyTitle": "Noch keine Briefe",
+    "emptyBody": "Lade deinen ersten Behördenbrief hoch und erhalte eine verständliche Erklärung.",
+    "loadError": "Deine Briefe konnten nicht geladen werden.",
+    "loadMore": "Mehr laden",
+    "unknownSender": "Absender noch nicht erkannt",
+    "received": "Eingegangen am {date}",
+    "deadline": "Frist",
+    "noDeadline": "Keine Frist",
+    "listLabel": "Briefe, sortiert nach nächster Frist"
+  },
+  "Detail": {
+    "back": "Zurück zu meinen Briefen",
+    "loadError": "Dieser Brief konnte nicht geladen werden.",
+    "statusHeading": "Verarbeitungsstatus",
+    "stepsLabel": "Verarbeitungsschritte",
+    "summary": "Zusammenfassung",
+    "whatToDo": "Was du tun musst",
+    "consequences": "Wenn du den Brief ignorierst",
+    "glossary": "Begriffe erklärt",
+    "deadlines": "Fristen",
+    "amounts": "Beträge",
+    "actionItems": "Checkliste",
+    "references": "Aktenzeichen und Nummern",
+    "noDeadlines": "Keine Fristen gefunden.",
+    "noAmounts": "Keine Beträge gefunden.",
+    "legalDeadline": "Gesetzliche Frist",
+    "softDeadline": "Unverbindlicher Termin",
+    "showSource": "Quelltext anzeigen",
+    "hideSource": "Quelltext ausblenden",
+    "sourceLabel": "Zitat aus dem Brief",
+    "original": "Originalbrief",
+    "openOriginal": "Originaldatei öffnen",
+    "originalAlt": "Scan des hochgeladenen Briefs {name}",
+    "ocrText": "Erkannter Text (OCR)",
+    "ocrConfidence": "Erkennungsgenauigkeit: {value} %",
+    "urgencyReason": "Begründung der Dringlichkeit",
+    "letterDate": "Datum des Briefs",
+    "subject": "Betreff",
+    "explanationHeading": "Erklärung",
+    "explanationLang": "Sprache der Erklärung",
+    "generating": "Erklärung wird erstellt…",
+    "explanationError": "Die Erklärung konnte nicht geladen werden.",
+    "failedTitle": "Verarbeitung fehlgeschlagen",
+    "failedBody": "Dieser Brief konnte nicht verarbeitet werden. Lösche ihn und lade eine besser lesbare Kopie hoch.",
+    "delete": "Brief löschen",
+    "confirmDelete": "Endgültig löschen",
+    "deleteQuestion": "Diesen Brief, die Datei und alle abgeleiteten Daten löschen? Das kann nicht rückgängig gemacht werden.",
+    "deleting": "Wird gelöscht…",
+    "deleted": "Der Brief wurde gelöscht.",
+    "due": "fällig am {date}",
+    "required": "Pflicht",
+    "optional": "optional",
+    "statusAnnouncement": "Status: {status}"
+  },
+  "Warnings": {
+    "LOW_OCR_CONFIDENCE": "Der Text war schwer lesbar. Bitte prüfe die Werte anhand des Originals.",
+    "MULTIPLE_LETTERS_DETECTED": "Die Datei scheint mehrere Briefe zu enthalten.",
+    "NOT_AN_OFFICIAL_LETTER": "Das sieht nicht wie ein Behördenbrief aus.",
+    "PAGES_POSSIBLY_MISSING": "Möglicherweise fehlen Seiten."
+  },
+  "Disclaimer": {
+    "title": "Keine Rechtsberatung",
+    "body": "Diese Erklärung wird automatisch erstellt und kann Fehler enthalten. Verbindliche Auskünfte erhältst du bei der absendenden Behörde oder einer qualifizierten Beratungsstelle."
+  },
+  "Status": {
+    "UPLOADED": "Hochgeladen",
+    "OCR_PROCESSING": "Text wird gelesen",
+    "ANALYZING": "Wird analysiert",
+    "READY": "Fertig",
+    "FAILED": "Fehlgeschlagen"
+  },
+  "Urgency": {
+    "label": "Dringlichkeit: {level}",
+    "LOW": "Niedrig",
+    "MEDIUM": "Mittel",
+    "HIGH": "Hoch",
+    "CRITICAL": "Kritisch"
+  },
+  "Category": {
+    "TAX": "Steuern",
+    "RESIDENCE": "Aufenthalt",
+    "HEALTH_INSURANCE": "Krankenversicherung",
+    "SOCIAL_BENEFITS": "Sozialleistungen",
+    "BROADCAST_FEE": "Rundfunkbeitrag",
+    "REGISTRATION": "Meldewesen",
+    "ENFORCEMENT": "Vollstreckung",
+    "COURT": "Gericht",
+    "OTHER": "Sonstiges"
+  },
+  "Direction": {
+    "TO_PAY": "Zu zahlen",
+    "TO_RECEIVE": "Erstattung",
+    "INFORMATIONAL": "Zur Information"
+  },
+  "ExplainLang": {
+    "en": "English (Englisch)",
+    "zh": "中文 (Chinesisch)",
+    "de_simple": "Einfaches Deutsch"
+  },
+  "Errors": {
+    "EMAIL_TAKEN": "Mit dieser E-Mail-Adresse gibt es bereits ein Konto.",
+    "INVALID_CREDENTIALS": "E-Mail oder Passwort ist falsch.",
+    "RATE_LIMITED": "Zu viele Versuche. Bitte warte eine Minute.",
+    "FILE_TOO_LARGE": "Die Datei ist zu groß (max. 10 MB).",
+    "UNSUPPORTED_TYPE": "Dieser Dateityp wird nicht unterstützt. Verwende PDF, JPG, PNG oder HEIC.",
+    "TOO_MANY_PAGES": "Das Dokument hat mehr als 5 Seiten. Lade höchstens 5 Seiten hoch.",
+    "LETTER_NOT_FOUND": "Dieser Brief existiert nicht oder wurde gelöscht.",
+    "UNAUTHENTICATED": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
+    "VALIDATION_ERROR": "Einige Angaben sind ungültig.",
+    "NETWORK_ERROR": "Keine Verbindung zum Server. Prüfe deine Internetverbindung.",
+    "INVALID_RESPONSE": "Der Server hat eine unerwartete Antwort gesendet.",
+    "UNKNOWN": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
+  },
+  "NotFound": {
+    "title": "Seite nicht gefunden",
+    "back": "Zur Startseite"
+  }
+}
