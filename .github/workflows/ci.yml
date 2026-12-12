@@ -1,0 +1,167 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "22"
+
+jobs:
+  quality:
+    name: Typecheck, lint, unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4 # version comes from "packageManager" in package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # apps import @amtsbrief/shared through its built output
+      - name: Build shared package
+        run: pnpm --filter @amtsbrief/shared build
+      - name: Typecheck
+        run: pnpm -r --if-present typecheck
+      - name: Lint
+        run: pnpm -r --if-present lint
+      - name: Unit tests (Vitest)
+        run: pnpm -r --if-present test
+
+  e2e:
+    name: Playwright (+ axe)
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: amtsbrief
+          POSTGRES_PASSWORD: amtsbrief_ci
+          POSTGRES_DB: amtsbrief
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U amtsbrief -d amtsbrief"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      # Same variable names as .env.example. Providers stay on mock: CI never spends API credits.
+      DATABASE_URL: postgresql://amtsbrief:amtsbrief_ci@localhost:5432/amtsbrief?schema=public
+      REDIS_URL: redis://localhost:6379
+      S3_ENDPOINT: http://localhost:9000
+      S3_PUBLIC_ENDPOINT: http://localhost:9000
+      S3_REGION: eu-central-1
+      S3_BUCKET: amtsbrief-letters
+      S3_ACCESS_KEY_ID: minioadmin
+      S3_SECRET_ACCESS_KEY: minioadmin_ci
+      S3_FORCE_PATH_STYLE: "true"
+      JWT_SECRET: ci-only-secret-ci-only-secret-ci-only
+      COOKIE_SECURE: "false"
+      CORS_ORIGIN: http://localhost:3000
+      OCR_PROVIDER: mock
+      LLM_PROVIDER: mock
+      PORT: "4000"
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:4000/api/v1
+      E2E_BASE_URL: http://localhost:3000
+      E2E_API_URL: http://localhost:4000/api/v1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      # GitHub service containers cannot pass a command, and MinIO needs "server /data".
+      - name: Start MinIO and create the private bucket
+        run: |
+          docker run -d --name minio --network host \
+            -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_PASSWORD=minioadmin_ci \
+            minio/minio:latest server /data
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:9000/minio/health/live && break || sleep 1
+          done
+          docker run --rm --network host --entrypoint /bin/sh minio/mc:latest -c \
+            'mc alias set local http://localhost:9000 minioadmin minioadmin_ci &&
+             mc mb --ignore-existing local/amtsbrief-letters &&
+             mc anonymous set none local/amtsbrief-letters'
+
+      - name: Detect which apps exist yet
+        id: apps
+        run: |
+          has_start() { node -e "try{process.exit(require('./$1/package.json').scripts?.start?0:1)}catch{process.exit(1)}"; }
+          if has_start apps/api && has_start apps/web; then
+            echo "ready=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=0" >> "$GITHUB_OUTPUT"
+            echo "::notice::apps/api or apps/web has no start script yet; app-dependent Playwright specs stay test.fixme"
+          fi
+
+      - name: Build workspaces
+        run: pnpm --filter @amtsbrief/shared build && pnpm -r --if-present build
+
+      - name: Apply database migrations
+        if: steps.apps.outputs.ready == '1'
+        run: pnpm --filter @amtsbrief/api exec prisma migrate deploy
+
+      - name: Install Playwright browser
+        run: pnpm --filter @amtsbrief/e2e exec playwright install --with-deps chromium
+
+      - name: Playwright
+        env:
+          E2E_APP_READY: ${{ steps.apps.outputs.ready }}
+          E2E_API_COMMAND: ${{ steps.apps.outputs.ready == '1' && 'pnpm --filter @amtsbrief/api start' || '' }}
+          E2E_WEB_COMMAND: ${{ steps.apps.outputs.ready == '1' && 'pnpm --filter @amtsbrief/web start' || '' }}
+        run: pnpm e2e
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  compose:
+    name: Validate docker compose
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - name: Config is valid (infra only)
+        run: docker compose config --quiet
+      - name: Config is valid (full stack profile)
+        run: docker compose --profile app config --quiet
+      - name: Infra services become healthy and the bucket is created
+        run: |
+          docker compose up -d --wait postgres redis minio
+          docker compose up minio-init
+          docker compose down -v
+      - name: Build app images when Dockerfiles exist
+        run: |
+          if [ -f apps/api/Dockerfile ] && [ -f apps/web/Dockerfile ]; then
+            docker compose --profile app build
+          else
+            echo "::notice::apps/*/Dockerfile not present yet; skipping image build"
+          fi
