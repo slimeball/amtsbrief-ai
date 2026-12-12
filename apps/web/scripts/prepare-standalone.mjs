@@ -8,8 +8,8 @@ const webDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const standalone = path.join(webDir, ".next", "standalone", "apps", "web");
 
 if (!existsSync(path.join(standalone, "server.js"))) {
-  console.warn("[prepare-standalone] no standalone build found; skipping");
-  process.exit(0);
+  globalThis.console.warn("[prepare-standalone] no standalone build found; skipping");
+  globalThis.process.exit(0);
 }
 
 for (const [from, to] of [

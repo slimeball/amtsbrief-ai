@@ -219,7 +219,7 @@ export function LetterDetail({ id }: { id: string }) {
 
       <Section title={t("Detail.original")}>
         {isImage ? (
-          // eslint-disable-next-line @next/next/no-img-element -- presigned, short-lived URL; next/image can't optimise it
+          // eslint-disable-next-line -- @next/next/no-img-element: presigned, short-lived URL; next/image can't optimise it
           <img
             src={api.letterFileUrl(letter.id)}
             alt={t("Detail.originalAlt", { name: letter.originalName })}

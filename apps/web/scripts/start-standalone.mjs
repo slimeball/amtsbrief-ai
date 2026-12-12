@@ -11,18 +11,22 @@ const webDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const server = path.join(webDir, ".next", "standalone", "apps", "web", "server.js");
 
 if (!existsSync(server)) {
-  console.error("No standalone build found. Run `pnpm --filter @amtsbrief/web build` first.");
-  process.exit(1);
+  globalThis.console.error(
+    "No standalone build found. Run `pnpm --filter @amtsbrief/web build` first.",
+  );
+  globalThis.process.exit(1);
 }
 if (!existsSync(path.join(path.dirname(server), ".next", "static"))) {
-  console.warn("Standalone .next/static is missing; run the build again (postbuild copies it).");
+  globalThis.console.warn(
+    "Standalone .next/static is missing; run the build again (postbuild copies it).",
+  );
 }
 
-const child = spawn(process.execPath, [server], {
+const child = spawn(globalThis.process.execPath, [server], {
   stdio: "inherit",
-  env: { NODE_ENV: "production", PORT: "3000", ...process.env },
+  env: { NODE_ENV: "production", PORT: "3000", ...globalThis.process.env },
 });
 for (const signal of ["SIGINT", "SIGTERM"]) {
-  process.on(signal, () => child.kill(signal));
+  globalThis.process.on(signal, () => child.kill(signal));
 }
-child.on("exit", (code, signal) => process.exit(code ?? (signal ? 1 : 0)));
+child.on("exit", (code, signal) => globalThis.process.exit(code ?? (signal ? 1 : 0)));

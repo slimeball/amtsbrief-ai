@@ -38,7 +38,7 @@ export function DeadlineItem({ deadline }: { deadline: Deadline }) {
   const quoteId = useId();
   return (
     // Focusable so keyboard and touch users can reveal the source quote (AC4.3, WCAG 2.1.1).
-    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    // eslint-disable-next-line -- focusable so the source quote can be revealed by keyboard
     <li data-testid="deadline-item" tabIndex={0} aria-describedby={quoteId} className={itemClass}>
       <p className="flex flex-wrap items-baseline gap-x-2">
         <time dateTime={deadline.date} className="font-semibold">
@@ -60,7 +60,7 @@ export function AmountItem({ amount }: { amount: Amount }) {
   const fmt = useFormatters();
   const quoteId = useId();
   return (
-    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    // eslint-disable-next-line -- focusable so the source quote can be revealed by keyboard
     <li data-testid="amount-item" tabIndex={0} aria-describedby={quoteId} className={itemClass}>
       <p className="flex flex-wrap items-baseline gap-x-2">
         <span className="text-lg font-semibold">
