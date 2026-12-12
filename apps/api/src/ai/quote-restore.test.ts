@@ -11,47 +11,55 @@ const OCR = [
   "Fragen: 030 1234567 oder max@example.com",
 ].join("\n");
 
-describe("restoreQuote (review S3)", () => {
+describe("restoreQuote (wildcard matching)", () => {
   const masked = maskPii(OCR);
 
-  it("masks the fixture as expected", () => {
-    expect(masked.text).toContain("[IBAN] oder IBAN [IBAN]");
-  });
-
-  it("restores a quote that only matches the masked text", () => {
+  it("single match: restores the original value", () => {
     expect(restoreQuote("auf das Konto IBAN [IBAN] oder", OCR, masked)).toBe(
       "auf das Konto IBAN DE89 3704 0044 0532 0130 00 oder",
     );
-  });
-
-  it("maps repeated placeholders to the right occurrence", () => {
     expect(restoreQuote("oder IBAN [IBAN].", OCR, masked)).toBe(
       "oder IBAN DE02 1203 0000 0000 2020 51.",
     );
+    expect(restoreQuote("Steuer-ID: [TAX_ID]", OCR, masked)).toBe("Steuer-ID: 12 345 678 901");
   });
 
-  it("restores quotes with a kept label and tolerates whitespace differences", () => {
-    expect(restoreQuote("Steuer-ID:  [TAX_ID]", OCR, masked)).toBe("Steuer-ID: 12 345 678 901");
-    expect(restoreQuote("Fragen: [PHONE] oder [EMAIL]", OCR, masked)).toBe(
+  it("multiple matches (two IBANs): keeps the masked quote as-is", () => {
+    expect(restoreQuote("IBAN [IBAN]", OCR, masked)).toBe("IBAN [IBAN]");
+  });
+
+  it("truncated trailing placeholder is stripped, then matched", () => {
+    expect(restoreQuote("auf das Konto IBAN [IBA", OCR, masked)).toBe(
+      "auf das Konto IBAN DE89 3704 0044 0532 0130 00",
+    );
+    expect(restoreQuote("auf das Konto IBAN [IBAN", OCR, masked)).toBe(
+      "auf das Konto IBAN DE89 3704 0044 0532 0130 00",
+    );
+  });
+
+  it("no match: keeps the quote as-is and never fails", () => {
+    expect(restoreQuote("pay 9.999,00 EUR to [IBAN]", OCR, masked)).toBe(
+      "pay 9.999,00 EUR to [IBAN]",
+    );
+  });
+
+  it("leaves quotes without placeholders unchanged", () => {
+    expect(restoreQuote("Betrag von 1.234,56 EUR", OCR, masked)).toBe("Betrag von 1.234,56 EUR");
+  });
+
+  it("tolerates whitespace differences", () => {
+    expect(restoreQuote("Fragen:  [PHONE] oder [EMAIL]", OCR, masked)).toBe(
       "Fragen: 030 1234567 oder max@example.com",
     );
   });
 
-  it("leaves quotes that already occur in the original unchanged", () => {
-    expect(restoreQuote("Betrag von 1.234,56 EUR", OCR, masked)).toBe("Betrag von 1.234,56 EUR");
-  });
-
-  it("returns null for invented quotes", () => {
-    expect(restoreQuote("pay 9.999,00 EUR to [IBAN]", OCR, masked)).toBeNull();
-  });
-
-  it("restores every quote in an analysis and reports failures by path", () => {
-    const a = {
+  it("restoreSourceQuotes updates all quotes and reports nothing as failed", () => {
+    const an = {
       deadlines: [{ sourceQuote: "bis zum 18.12.2026" }],
-      amounts: [{ sourceQuote: "IBAN [IBAN] oder" }, { sourceQuote: "invented [IBAN]" }],
+      amounts: [{ sourceQuote: "oder IBAN [IBAN]." }, { sourceQuote: "IBAN [IBAN]" }],
     } as unknown as LetterAnalysis;
-    expect(restoreSourceQuotes(a, OCR, masked)).toEqual(["amounts.1.sourceQuote"]);
-    expect(a.amounts[0]!.sourceQuote).toBe("IBAN DE89 3704 0044 0532 0130 00 oder");
-    expect(JSON.stringify(a)).not.toContain("[IBAN] oder");
+    expect(restoreSourceQuotes(an, OCR, masked)).toEqual([]);
+    expect(an.amounts[0]!.sourceQuote).toBe("oder IBAN DE02 1203 0000 0000 2020 51.");
+    expect(an.amounts[1]!.sourceQuote).toBe("IBAN [IBAN]");
   });
 });

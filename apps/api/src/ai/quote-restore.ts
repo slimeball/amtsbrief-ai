@@ -1,6 +1,5 @@
 import type { LetterAnalysis } from "@amtsbrief/shared";
 import type { MaskResult } from "./pii-masker.js";
-import { normaliseForQuote } from "./source-quotes.js";
 
 /** Normalises like normaliseForQuote but also returns, per normalised char, its index in the raw string. */
 function normaliseWithMap(s: string): { text: string; map: number[] } {
@@ -58,71 +57,90 @@ function normaliseWithMap(s: string): { text: string; map: number[] } {
   return { text: col.join(""), map: colMap };
 }
 
-const containsNormalised = (haystack: string, needle: string) =>
-  normaliseForQuote(haystack).includes(normaliseForQuote(needle));
+const KINDS = "IBAN|TAX_ID|SV_NUMBER|BIRTH_DATE|EMAIL|PHONE";
+const PLACEHOLDER = new RegExp(`\\[(?:${KINDS})(?:_\\d+)?\\]`, "g");
+const COMPLETE_AT_END = new RegExp(`\\[(?:${KINDS})(?:_\\d+)?\\]$`);
+/** A placeholder cut off at the very end of a quote, e.g. "IBAN: [IBA" or "IBAN: [IBAN". */
+const TRAILING_PARTIAL = /\s*\[[A-Z_0-9]*\]?$/;
+const WILDCARD = "\u0000";
 
-/**
- * Restores mask placeholders inside sourceQuotes to the original letter text (review S3), so the UI
- * never shows "[IBAN]" etc. A quote that already occurs in the original OCR text is left alone.
- * Otherwise the quote is located in the masked text, and every placeholder it covers is replaced by
- * the value it masked. Returns null for a quote that cannot be restored to text that occurs in the
- * original (the caller treats it as unverified).
- */
-export function restoreQuote(quote: string, original: string, masked: MaskResult): string | null {
-  if (containsNormalised(original, quote)) return quote;
-  const q = normaliseForQuote(quote);
-  if (!q) return null;
-  const m = normaliseWithMap(masked.text);
-  const at = m.text.indexOf(q);
-  if (at === -1) return null;
-  const rawStart = m.map[at]!;
-  const rawEnd = m.map[at + q.length - 1]! + 1;
-  // Map masked offsets to original offsets using the spans that lie before / inside the range.
-  let start = rawStart;
-  let end = rawEnd;
-  let shiftBefore = 0;
-  const pieces: { from: number; to: number; original: string }[] = [];
-  for (const span of masked.spans) {
-    const spanEnd = span.maskedStart + span.placeholder.length;
-    const diff = span.placeholder.length - span.original.length;
-    if (spanEnd <= rawStart) {
-      shiftBefore += diff;
-      continue;
-    }
-    if (span.maskedStart >= rawEnd) break;
-    pieces.push({ from: span.maskedStart, to: spanEnd, original: span.original });
-  }
-  start = rawStart - shiftBefore;
-  let shiftInside = 0;
-  for (const p of pieces) shiftInside += p.to - p.from - p.original.length;
-  end = rawEnd - shiftBefore - shiftInside;
-  // A quote that starts or ends inside a placeholder is expanded to the whole original value.
-  const first = pieces[0];
-  if (first && first.from < rawStart) start = first.from - shiftBefore;
-  const restored = original.slice(start, end);
-  return containsNormalised(original, restored) ? restored : null;
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Literal -> regex source on normalised text; whitespace runs (and edges) match any whitespace. */
+function literalPattern(lit: string): string {
+  const n = lit
+    .replace(/[\u201C\u201D\u201E\u00AB\u00BB]/g, '"')
+    .replace(/[\u2018\u2019\u201A]/g, "'")
+    .replace(/[\u2013\u2014]/g, "-")
+    .replace(/\s+/g, " ");
+  return escapeRe(n).replace(/ /g, "\\s+");
 }
 
-/** Applies restoreQuote to every deadline/amount quote. Returns paths that could not be restored. */
+/**
+ * Restores mask placeholders inside a sourceQuote to the original letter text (review S3), so the UI
+ * does not show "[IBAN]" etc. Each placeholder is treated as a wildcard and the quote is matched
+ * against the original OCR text; a truncated partial placeholder at the END of the quote is stripped
+ * first and treated as a wildcard too. Exactly one match -> the original substring. Zero or several
+ * matches -> the quote is kept as it is (never guessed). Quotes without placeholders are unchanged.
+ */
+export function restoreQuote(quote: string, original: string, _masked?: MaskResult): string {
+  let q = quote;
+  let strippedPartial = false;
+  if (!COMPLETE_AT_END.test(q)) {
+    const partial = TRAILING_PARTIAL.exec(q);
+    if (partial && partial.index > 0) {
+      q = q.slice(0, partial.index);
+      strippedPartial = true;
+    }
+  }
+  const hadPlaceholder = PLACEHOLDER.test(q);
+  PLACEHOLDER.lastIndex = 0;
+  if (!hadPlaceholder && !strippedPartial) return quote;
+
+  const parts = q.split(PLACEHOLDER);
+  if (strippedPartial) parts.push("");
+  // Nothing but placeholders: no anchor to match on.
+  if (!parts.some((p) => p.trim().length > 0)) return quote;
+  const source = parts
+    .map(literalPattern)
+    .join("(.+?)")
+    .replace(/^(\s\+)+/, "")
+    .replace(/(\s\+)+$/, "");
+  const o = normaliseWithMap(original);
+  const re = new RegExp(source, "g");
+  const matches: { start: number; end: number }[] = [];
+  for (let m = re.exec(o.text); m; m = re.exec(o.text)) {
+    matches.push({ start: m.index, end: m.index + m[0].length });
+    if (matches.length > 1) break;
+    if (m[0].length === 0) re.lastIndex++;
+  }
+  if (matches.length !== 1) return quote;
+  const { start, end } = matches[0]!;
+  let rawEnd = o.map[end - 1]! + 1;
+  // A wildcard at the end of the quote stops at the first character; extend it to the end of the
+  // original value only when the value's extent is known from the mask spans.
+  void WILDCARD;
+  if (parts[parts.length - 1] === "" && _masked) {
+    const span = _masked.spans.find(
+      (sp) => sp.originalStart <= rawEnd && rawEnd <= sp.originalStart + sp.original.length,
+    );
+    if (span) rawEnd = span.originalStart + span.original.length;
+    else return quote;
+  }
+  return original.slice(o.map[start]!, rawEnd).trim();
+}
+
+/** Applies restoreQuote to every deadline/amount quote. Never fails the letter. */
 export function restoreSourceQuotes(
   analysis: LetterAnalysis,
   original: string,
-  masked: MaskResult,
+  masked?: MaskResult,
 ): string[] {
-  const failed: string[] = [];
-  const fix = (path: string, quote: string): string => {
-    const r = restoreQuote(quote, original, masked);
-    if (r === null) {
-      failed.push(path);
-      return quote;
-    }
-    return r;
-  };
-  analysis.deadlines.forEach((d, i) => {
-    d.sourceQuote = fix(`deadlines.${i}.sourceQuote`, d.sourceQuote);
+  analysis.deadlines.forEach((d) => {
+    d.sourceQuote = restoreQuote(d.sourceQuote, original, masked);
   });
-  analysis.amounts.forEach((a, i) => {
-    a.sourceQuote = fix(`amounts.${i}.sourceQuote`, a.sourceQuote);
+  analysis.amounts.forEach((a) => {
+    a.sourceQuote = restoreQuote(a.sourceQuote, original, masked);
   });
-  return failed;
+  return [];
 }

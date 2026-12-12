@@ -22,6 +22,11 @@ describe("parseEnv", () => {
     expect(() => parseEnv({ ...minimal, JWT_SECRET: "short" })).toThrow(/JWT_SECRET/);
   });
 
+  it("requires JWT_SECRET to be at least 32 characters (31 rejected, 32 accepted)", () => {
+    expect(() => parseEnv({ ...minimal, JWT_SECRET: "x".repeat(31) })).toThrow(/JWT_SECRET/);
+    expect(parseEnv({ ...minimal, JWT_SECRET: "x".repeat(32) }).JWT_SECRET).toHaveLength(32);
+  });
+
   it.each(["openai", "azure-openai", "mistral"])(
     "requires base URL, model and key for LLM_PROVIDER=%s",
     (p) => {

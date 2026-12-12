@@ -69,14 +69,8 @@ export class AnalysisService {
     }
 
     // Quotes may cite masked placeholders; put the original letter text back before persisting (S3).
-    const unrestored = restoreSourceQuotes(result.data, ocrText, masked);
-    if (unrestored.length > 0) {
-      this.logger.warn(
-        `letter ${letter.id} source quote could not be restored (${unrestored.length})`,
-      );
-      await this.letters.setStatus(letter.id, "FAILED", "ANALYSIS_INVALID_OUTPUT");
-      return;
-    }
+    // Ambiguous or unmatched quotes simply stay as they are; restoration never fails the letter.
+    restoreSourceQuotes(result.data, ocrText, masked);
 
     const analysis = this.finalise(result.data, letter.ocrConfidence);
     const rules = applyUrgencyRules(analysis, todayInGermany(this.clock.now()));
