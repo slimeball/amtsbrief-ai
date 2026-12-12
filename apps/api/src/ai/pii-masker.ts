@@ -5,10 +5,23 @@
  */
 export type PiiKind = "IBAN" | "TAX_ID" | "SV_NUMBER" | "BIRTH_DATE" | "EMAIL" | "PHONE";
 
+/** One masked span: where the placeholder sits in the masked text and what it replaced in the original. */
+export interface MaskSpan {
+  placeholder: string;
+  original: string;
+  maskedStart: number;
+  originalStart: number;
+}
+
 export interface MaskResult {
   text: string;
   /** Counts per kind; safe to log (no content). */
   counts: Partial<Record<PiiKind, number>>;
+  /**
+   * Placeholder to original value map, in text order. Lives in memory only: never persisted,
+   * logged or sent to the LLM. Used to restore quotes that contain placeholders.
+   */
+  spans: MaskSpan[];
 }
 
 interface Rule {
@@ -54,13 +67,50 @@ const RULES: Rule[] = [
 
 export function maskPii(input: string): MaskResult {
   const counts: MaskResult["counts"] = {};
+  let spans: MaskSpan[] = [];
   let text = input;
   for (const rule of RULES) {
+    const previous = spans;
+    const next: MaskSpan[] = [];
+    let delta = 0; // masked length - input length accumulated so far in this pass
     text = text.replace(rule.pattern, (match: string, ...rest: unknown[]) => {
+      const offset = rest[rest.length - 2] as number;
+      const groups = rest.slice(0, -2).filter((g): g is string => typeof g === "string");
+      const replacement = rule.replace ? rule.replace(match, ...groups) : "[" + rule.kind + "]";
       counts[rule.kind] = (counts[rule.kind] ?? 0) + 1;
-      const groups = rest.filter((g): g is string => typeof g === "string");
-      return rule.replace ? rule.replace(match, ...groups) : `[${rule.kind}]`;
+      // The replaced part starts after a kept label (rules with groups keep the label prefix).
+      const placeholder = "[" + rule.kind + "]";
+      const kept = replacement.length - placeholder.length;
+      next.push({
+        placeholder,
+        original: match.slice(kept),
+        maskedStart: offset + delta + kept,
+        originalStart: 0,
+      });
+      delta += replacement.length - match.length;
+      return replacement;
     });
+    spans = remapSpans(previous, next);
   }
-  return { text, counts };
+  let shift = 0;
+  for (const span of spans) {
+    span.originalStart = span.maskedStart - shift;
+    shift += span.placeholder.length - span.original.length;
+  }
+  return { text, counts, spans };
+}
+
+/**
+ * Spans are recorded per pass against that pass's input. Placeholders inserted by earlier passes are
+ * shifted by the length changes that later replacements before them introduced.
+ */
+function remapSpans(previous: MaskSpan[], current: MaskSpan[]): MaskSpan[] {
+  const shifted = previous.map((p) => {
+    let shift = 0;
+    for (const c of current) {
+      if (c.maskedStart < p.maskedStart + shift) shift += c.placeholder.length - c.original.length;
+    }
+    return { ...p, maskedStart: p.maskedStart + shift };
+  });
+  return [...shifted, ...current].sort((a, b) => a.maskedStart - b.maskedStart);
 }

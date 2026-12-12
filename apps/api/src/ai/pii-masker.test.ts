@@ -32,6 +32,6 @@ describe("maskPii", () => {
 
   it("does not touch money amounts, dates or Aktenzeichen", () => {
     const text = "Betrag: 1.234,56 EUR fällig am 31.12.2026. Aktenzeichen: ABH-2026-0042";
-    expect(maskPii(text)).toEqual({ text, counts: {} });
+    expect(maskPii(text)).toEqual({ text, counts: {}, spans: [] });
   });
 });

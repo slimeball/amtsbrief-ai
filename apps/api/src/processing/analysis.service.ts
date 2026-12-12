@@ -8,6 +8,7 @@ import {
 import { LlmProvider } from "../ai/llm-provider.js";
 import { maskPii } from "../ai/pii-masker.js";
 import { ANALYSIS_SYSTEM, PROMPT_VERSION, analysisUserPrompt } from "../ai/prompts.js";
+import { restoreSourceQuotes } from "../ai/quote-restore.js";
 import { findUnverifiedQuotes } from "../ai/source-quotes.js";
 import { completeStructured, InvalidLlmOutputError } from "../ai/structured-output.js";
 import { applyUrgencyRules, todayInGermany } from "../ai/urgency.js";
@@ -67,46 +68,71 @@ export class AnalysisService {
       throw e;
     }
 
+    // Quotes may cite masked placeholders; put the original letter text back before persisting (S3).
+    const unrestored = restoreSourceQuotes(result.data, ocrText, masked);
+    if (unrestored.length > 0) {
+      this.logger.warn(
+        `letter ${letter.id} source quote could not be restored (${unrestored.length})`,
+      );
+      await this.letters.setStatus(letter.id, "FAILED", "ANALYSIS_INVALID_OUTPUT");
+      return;
+    }
+
     const analysis = this.finalise(result.data, letter.ocrConfidence);
     const rules = applyUrgencyRules(analysis, todayInGermany(this.clock.now()));
     analysis.urgency = rules.urgency;
 
     const exists = await this.prisma.letter.count({ where: { id: letter.id } });
     if (!exists) return;
+    try {
+      await this.persist(letter.id, analysis, rules.nextDeadline, result.model);
+    } catch (err) {
+      // Deleted between the check and the write (cascade removes the analysis): nothing to do.
+      if (!(await this.prisma.letter.count({ where: { id: letter.id } }))) return;
+      throw err;
+    }
+    this.logger.log(
+      `letter ${letter.id} READY (urgency ${analysis.urgency}${result.repaired ? ", repaired" : ""})`,
+    );
+    if (job.explainLang)
+      await this.queues.enqueueExplain({ letterId: letter.id, language: job.explainLang });
+  }
+
+  private async persist(
+    letterId: string,
+    analysis: LetterAnalysis,
+    nextDeadline: string | null,
+    model: string,
+  ): Promise<void> {
     await this.prisma.$transaction([
       this.prisma.analysis.upsert({
-        where: { letterId: letter.id },
+        where: { letterId },
         create: {
-          letterId: letter.id,
+          letterId,
           schemaVersion: SCHEMA_VERSION,
           data: analysis,
-          model: result.model,
+          model,
           promptVersion: PROMPT_VERSION,
         },
         update: {
           schemaVersion: SCHEMA_VERSION,
           data: analysis,
-          model: result.model,
+          model,
           promptVersion: PROMPT_VERSION,
         },
       }),
       this.prisma.letter.update({
-        where: { id: letter.id },
+        where: { id: letterId },
         data: {
           status: "READY",
           failureReason: null,
           senderName: analysis.sender.name,
           category: analysis.sender.category,
           urgency: analysis.urgency,
-          nextDeadline: rules.nextDeadline ? new Date(`${rules.nextDeadline}T00:00:00Z`) : null,
+          nextDeadline: nextDeadline ? new Date(nextDeadline + "T00:00:00Z") : null,
         },
       }),
     ]);
-    this.logger.log(
-      `letter ${letter.id} READY (urgency ${analysis.urgency}${result.repaired ? ", repaired" : ""})`,
-    );
-    if (job.explainLang)
-      await this.queues.enqueueExplain({ letterId: letter.id, language: job.explainLang });
   }
 
   /** AC3.2: low OCR confidence is surfaced as a warning regardless of what the model said. */
