@@ -1,14 +1,21 @@
 "use client";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
-import { ApiRequestError } from "@/lib/api/errors";
+import { ApiRequestError, isSessionExpired } from "@/lib/api/errors";
+import { queryKeys } from "@/lib/api/queries";
 
 const MOCKING_ENABLED = process.env.NEXT_PUBLIC_API_MOCKING === "enabled";
 
 function makeQueryClient() {
-  return new QueryClient({
+  // UNAUTHENTICATED anywhere => mark the user signed out; <RequireAuth> then redirects to /login.
+  const onError = (error: unknown) => {
+    if (isSessionExpired(error)) client.setQueryData(queryKeys.me, null);
+  };
+  const client: QueryClient = new QueryClient({
+    queryCache: new QueryCache({ onError }),
+    mutationCache: new MutationCache({ onError }),
     defaultOptions: {
       queries: {
         refetchOnWindowFocus: false,
@@ -19,6 +26,7 @@ function makeQueryClient() {
       },
     },
   });
+  return client;
 }
 
 /** Holds rendering until the MSW worker intercepts requests (only when mocking is enabled). */

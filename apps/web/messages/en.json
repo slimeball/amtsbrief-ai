@@ -181,6 +181,9 @@
     "VALIDATION_ERROR": "Some input is invalid.",
     "NETWORK_ERROR": "No connection to the server. Check your internet connection.",
     "INVALID_RESPONSE": "The server sent an unexpected response.",
+    "FILE_REQUIRED": "Please choose a file to upload.",
+    "LETTER_NOT_READY": "This letter could not be processed, so no explanation is available.",
+    "INTERNAL_ERROR": "The server had a problem. Please try again later.",
     "UNKNOWN": "Something went wrong. Please try again."
   },
   "NotFound": {

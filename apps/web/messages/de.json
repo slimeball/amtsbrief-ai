@@ -181,6 +181,9 @@
     "VALIDATION_ERROR": "Einige Angaben sind ungültig.",
     "NETWORK_ERROR": "Keine Verbindung zum Server. Prüfe deine Internetverbindung.",
     "INVALID_RESPONSE": "Der Server hat eine unerwartete Antwort gesendet.",
+    "FILE_REQUIRED": "Bitte wähle eine Datei zum Hochladen aus.",
+    "LETTER_NOT_READY": "Dieser Brief konnte nicht verarbeitet werden, daher gibt es keine Erklärung.",
+    "INTERNAL_ERROR": "Auf dem Server ist ein Fehler aufgetreten. Bitte versuche es später erneut.",
     "UNKNOWN": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
   },
   "NotFound": {

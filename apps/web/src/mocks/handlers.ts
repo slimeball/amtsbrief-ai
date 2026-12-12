@@ -130,7 +130,7 @@ export const handlers = [
     await delay(400);
     const form = await request.formData();
     const file = form.get("file");
-    if (!(file instanceof File)) return error(400, "VALIDATION_ERROR", "Field 'file' is required"); // mock-assumed code
+    if (!(file instanceof File)) return error(400, "FILE_REQUIRED", "Field 'file' is required");
     if (file.size > UPLOAD_LIMITS.maxBytes)
       return error(413, "FILE_TOO_LARGE", "File exceeds 10 MB");
     const allowed: readonly string[] = UPLOAD_LIMITS.mimeTypes;
@@ -177,7 +177,9 @@ export const handlers = [
     const letter = ownLetter(String(params.id));
     const lang = ExplainLang.safeParse(params.lang);
     if (!letter || !lang.success) return notFound();
-    if (toDetail(letter, Date.now()).status !== "READY") return notFound(); // mock-assumed behaviour
+    const status = toDetail(letter, Date.now()).status;
+    if (status === "FAILED") return error(409, "LETTER_NOT_READY", "Letter processing failed");
+    if (status !== "READY") return HttpResponse.json({ status: "GENERATING" }, { status: 202 });
     const state = load();
     const requestedAt = letter.explanationRequestedAt[lang.data];
     if (requestedAt === undefined) {

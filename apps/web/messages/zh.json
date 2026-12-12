@@ -181,6 +181,9 @@
     "VALIDATION_ERROR": "部分输入无效。",
     "NETWORK_ERROR": "无法连接服务器，请检查网络。",
     "INVALID_RESPONSE": "服务器返回了意外的数据。",
+    "FILE_REQUIRED": "请选择要上传的文件。",
+    "LETTER_NOT_READY": "这封信处理失败，因此没有可用的解释。",
+    "INTERNAL_ERROR": "服务器出现问题，请稍后再试。",
     "UNKNOWN": "出了点问题，请重试。"
   },
   "NotFound": {

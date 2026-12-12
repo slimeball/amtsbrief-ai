@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SAMPLE_EXPLANATIONS } from "@/mocks/fixtures";
 import { api } from "./client";
-import { ApiRequestError, errorMessageKey } from "./errors";
+import { ApiRequestError, errorMessageKey, isSessionExpired } from "./errors";
 
 function mockFetch(status: number, body: unknown) {
   return vi.spyOn(globalThis, "fetch").mockResolvedValue(
@@ -32,7 +32,7 @@ describe("api client", () => {
       .catch((e: unknown) => e);
     expect(errorMessageKey(err)).toBe("TOO_MANY_PAGES");
     expect(errorMessageKey(new ApiRequestError(429, "SOMETHING_NEW", "x"))).toBe("RATE_LIMITED");
-    expect(errorMessageKey(new ApiRequestError(500, "HTTP_500", "x"))).toBe("UNKNOWN");
+    expect(errorMessageKey(new ApiRequestError(500, "HTTP_500", "x"))).toBe("INTERNAL_ERROR");
   });
 
   it("rejects responses that violate the shared schema", async () => {
@@ -51,5 +51,22 @@ describe("api client", () => {
     vi.restoreAllMocks();
     mockFetch(200, SAMPLE_EXPLANATIONS.zh);
     await expect(api.getExplanation("id", "zh")).resolves.toMatchObject({ state: "ready" });
+  });
+});
+
+describe("error codes from apps/api", () => {
+  it.each([
+    [400, "FILE_REQUIRED", "FILE_REQUIRED"],
+    [409, "LETTER_NOT_READY", "LETTER_NOT_READY"],
+    [500, "INTERNAL_ERROR", "INTERNAL_ERROR"],
+    [404, "NOT_FOUND", "LETTER_NOT_FOUND"],
+    [418, "TEAPOT", "UNKNOWN"],
+  ])("%i %s -> %s", (status, code, key) => {
+    expect(errorMessageKey(new ApiRequestError(status, code, "x"))).toBe(key);
+  });
+
+  it("treats 401 as session expiry except for wrong credentials", () => {
+    expect(isSessionExpired(new ApiRequestError(401, "UNAUTHENTICATED", "x"))).toBe(true);
+    expect(isSessionExpired(new ApiRequestError(401, "INVALID_CREDENTIALS", "x"))).toBe(false);
   });
 });
