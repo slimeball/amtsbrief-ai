@@ -192,3 +192,122 @@ The Should-fix list is mostly hardening: security headers, mock code in the prod
 - **Screen readers and touch.** No manual screen-reader pass (NVDA, VoiceOver) and no touch-device pass (camera capture button, tap-to-reveal source quotes). The axe results are automated only.
 - **Colour contrast in dark mode and under forced-colours.** Not checked.
 - **Real upload size and limits.** A 10 MB upload and the 5-page limit were not tested through the UI.
+
+## Re-review @ 4d49061
+
+- **Reviewed commit:** `4d49061` (`feat/web-v1`), rebased on `main` `f328510`. This is the final head reviewed; later moves were not chased.
+- **Intermediate heads:** `fc9f17f` and `4950f8d` were also checked while the branch moved. Their fixes are included below.
+- **Reviewer:** brief-qa. Read-only review in a throwaway worktree (`/tmp/qa-web-re2`, removed afterwards).
+- **Compared with:** the first review at `35b6b5b`.
+
+### Verdict: approve (with follow-ups)
+
+Both blockers from the first review are resolved, and every Should-fix item is fixed or acceptably addressed.
+
+The remaining items are small and none blocks the merge:
+
+- the e2e happy-path spec cannot get past its login step (a spec problem, see below);
+- the proxy has no body-size limit of its own;
+- a few nits.
+
+### Status of the first-review findings
+
+| ID  | Finding                                               | Status                                               | Evidence                                                                                                                                                                                                                                                                   |
+| --- | ----------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B1  | `format:check` fails on `public/mockServiceWorker.js` | Resolved outside the web branch                      | Fails on `4d49061` alone; passes with the `.prettierignore` line from `chore/qa-infra` applied. Merge order matters: the ignore line must be on `main` before or with the web merge.                                                                                       |
+| B2  | typecheck fails with `NOT_FOUND`                      | Fixed                                                | `typecheck` passes on `4d49061`, which includes `NOT_FOUND` and `SERVICE_UNAVAILABLE`. `errors.ts` has a compile-time `SameKeys` check that the `Errors` keys of en, de and zh equal `ApiErrorCode \| ClientErrorCode \| "UNKNOWN"`.                                       |
+| S1  | no security headers / CSP                             | Fixed (nonce deferred, accepted as a documented nit) | Production responses carry the CSP, `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY` and `Permissions-Policy`. `img-src` includes `S3_PUBLIC_ENDPOINT`, read per request. `'unsafe-inline'` for scripts is documented in the README. |
+| S2  | mock and demo credentials in the production bundle    | Fixed                                                | grep of `.next/static` and `.next/server` for `amtsbrief.mock-db`, `demo-password`, `demo@example.com`, `finanzamt-fabricated` and `Musterstadt` finds 0 files. `public/mockServiceWorker.js` is still served (inert), which the README documents.                         |
+| S3  | proxy target fixed at build time                      | Fixed                                                | `/api/v1/[...path]/route.ts` reads `API_PROXY_TARGET` per request. Verified at runtime against the real API on :4000.                                                                                                                                                      |
+| S4  | `RequireAuth` loads forever on error                  | Fixed                                                | Shows an alert with the translated error and a Retry button (`require-auth.tsx`). Covered by `require-auth.test.tsx`.                                                                                                                                                      |
+| S5  | raw `failureReason`                                   | Fixed                                                | `failure-notice.tsx` uses the shared `FailureReason` enum with a compile-time exhaustiveness check. The raw-text `<details>` fallback was dropped in `4950f8d`, which is fine now that the DTO is an enum.                                                                 |
+| S6  | file view via 302 to presigned URL                    | Verified against the real stack                      | See the real-API results below.                                                                                                                                                                                                                                            |
+| S7  | HEIF vs HEIC                                          | Fixed                                                | `heif` is in the extension map and in `accept`; `lib/mime.ts` treats `image/heic` and `image/heif` alike and shows neither inline.                                                                                                                                         |
+| S8  | weak focus indicator on list rows                     | Fixed                                                | The row now gets a 3px outline on `has-[a:focus-visible]`.                                                                                                                                                                                                                 |
+| S9  | test gaps                                             | Fixed                                                | 83 tests in 17 files, adding polling, explanation 202/409, auth guard, delete dialog, logout, CSP, proxy, locale parity and upload retry.                                                                                                                                  |
+| S10 | logout failure swallowed                              | Fixed                                                | Redirect and cache reset happen only in `onSuccess`; a failure shows `Nav.logoutFailed`. A 401 counts as already signed out.                                                                                                                                               |
+| S11 | verbose live region on the explanation                | Open (nit)                                           | `explanation-panel.tsx:70` still wraps the whole body in `aria-live="polite"`.                                                                                                                                                                                             |
+| N2  | Retry shown on 409                                    | Fixed                                                | Retry is hidden for final errors.                                                                                                                                                                                                                                          |
+
+### New commit `4d49061`: SERVICE_UNAVAILABLE and upload Retry
+
+- `Errors.SERVICE_UNAVAILABLE` is present in en, de and zh. The 503 status fallback now maps to `SERVICE_UNAVAILABLE` instead of `INTERNAL_ERROR`.
+- `isRetryableError` returns true for status 0 (network), 429 and any status >= 500. It returns false for other 4xx, including 415, 413, 422 and 409.
+- Retry is a manual button. It calls `upload.mutate` again with the same `File` and is disabled while a request is pending.
+- There is no automatic retry loop:
+  - mutations do not retry by default in TanStack Query;
+  - the button only re-sends on click.
+- The button is hidden for client-side validation errors.
+- The three new tests cover 503 with a successful retry of the same file, a network error, and 415 with no Retry button. They pass.
+- Nit: the German `SERVICE_UNAVAILABLE` text uses "Sie" ("versuchen Sie"), while the rest of `de.json` uses "du".
+
+### Proxy route handler security (`src/lib/api-proxy.ts`)
+
+| Check                       | Result                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fixed target only (no SSRF) | OK. The target comes only from `API_PROXY_TARGET`, and the request contributes only its path and query. Path-traversal and protocol-relative probes (`..%2f`, `//evil.example/`, `http://evil.example/`, backslashes) returned 404 or a same-origin 308, never a foreign host.                                                                                                                                                                                                      |
+| Forwards cookies            | OK. Register through the proxy returned `Set-Cookie: ab_session=…; HttpOnly; SameSite=Lax`, and `/auth/me` with that cookie returned 200. Logout returned 204 and cleared the cookie.                                                                                                                                                                                                                                                                                               |
+| Strips hop-by-hop headers   | Mostly OK. Request: drops `host`, `connection`, `keep-alive`, `transfer-encoding`, `upgrade` and `expect`. Response: drops `connection`, `keep-alive`, `transfer-encoding`, `content-encoding` and `content-length`. `proxy-authenticate`, `te` and `trailer` are not stripped, which is harmless here. It does not strip headers named in a `Connection:` list, which is fine for HTTP/1.1 to a trusted internal API. All `Set-Cookie` headers are preserved via `getSetCookie()`. |
+| Does not follow redirects   | OK. `redirect: "manual"`. `GET /letters/:id/file` through the proxy returned **302** with `Location: http://localhost:9000/…X-Amz-Expires=300…`, and fetching that URL returned 200 `image/jpeg`.                                                                                                                                                                                                                                                                                   |
+| Body size limit             | **Not enforced by the proxy.** The body is streamed, so memory is not a concern. The API enforces its own limit: a 12 MB and a 30 MB upload both returned 413 `FILE_TOO_LARGE`. A client can still stream arbitrarily large bodies to the API through the proxy until the API aborts. Suggest rejecting when `Content-Length` exceeds `UPLOAD_LIMITS.maxBytes` plus multipart overhead, and returning 413. Low priority.                                                            |
+| Unconfigured target         | Returns 502 `INTERNAL_ERROR` ("API_PROXY_TARGET is not configured").                                                                                                                                                                                                                                                                                                                                                                                                                |
+
+### Verification
+
+| Check                                                | Result                                                                                          |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `typecheck`                                          | PASS                                                                                            |
+| `lint` (`--max-warnings=0`)                          | PASS                                                                                            |
+| `format:check` on the branch alone                   | FAIL, only `public/mockServiceWorker.js` (B1, fixed on `chore/qa-infra`)                        |
+| `format:check` with the `chore/qa-infra` ignore line | PASS                                                                                            |
+| `vitest`                                             | PASS, 83 tests in 17 files (brief-web's claim confirmed; `fc9f17f` had 81 and `4950f8d` had 80) |
+| Production build (mock disabled)                     | PASS                                                                                            |
+| Production build grep for mock and demo strings      | 0 files                                                                                         |
+| Security headers on the production server            | Present (see S1)                                                                                |
+
+**e2e, web production build, mock mode (port 53101, `NEXT_PUBLIC_API_MOCKING=enabled`, `E2E_APP_READY=1`):**
+
+- The 4 a11y/i18n specs pass, and the register step of the happy path passes.
+- The happy-path step "login works with the new credentials" fails with a 60 s timeout. The shared context is still signed in after registering, and the app redirects signed-in users from `/login` to `/letters`, so the password field disappears.
+- This is a **spec issue, not a web bug**. The spec needs to sign out before logging in, or use a fresh context.
+- I ran the same journey with a sign-out before login using a Playwright script:
+  - register, sign out, log in: OK;
+  - upload reaches READY after UPLOADED, OCR_PROCESSING and ANALYZING in 8.6 s;
+  - deadline, amount, urgency text, disclaimer, and source quote on focus: OK;
+  - explanation en, zh (`lang=zh`) and de_simple (`lang=de`), and back to en identical (cached): OK;
+  - delete via the alertdialog: 0 rows left, and the old URL returns 200 with "This letter does not exist or was deleted";
+  - axe: 0 violations on upload and detail.
+
+**e2e, web production build, real API (port 53100, `API_PROXY_TARGET=http://localhost:4000`, API in mock-provider mode on the shared infra):**
+
+- Web specs: 5 pass and 1 fails, the same login-step spec issue as above.
+- The manual journey with sign-out passed end to end:
+  - register, sign out, log in: OK;
+  - upload of `finanzamt-fabricated-01.pdf` reaches READY;
+  - deadline, amount, "Urgency: High", disclaimer, source quote on focus: OK;
+  - explanation language switching and cached return to en: OK;
+  - delete: alertdialog shown, 0 rows left, old URL shows the deleted state, and the API returns 404 `LETTER_NOT_FOUND`.
+- File view:
+  - a JPG letter renders inline through the 302 to the presigned MinIO URL (`naturalWidth` 1654);
+  - no CSP violation was logged;
+  - the presigned response has no `Content-Disposition: attachment`.
+- Unsupported type: a .txt file is rejected client-side with a translated message and no Retry button.
+- Full suite including API specs: when `E2E_API_URL` points at the web origin, `/health` returns 404 because the proxy only forwards `/api/v1/**`. That is expected. Point `E2E_API_URL` at `http://localhost:4000/api/v1` for API specs.
+- Other API spec failures in that run (explanation status table, delete, mock pipeline) came from that wrong `E2E_API_URL` and are not web issues. They were not re-run.
+
+### Remaining issues (none blocking)
+
+1. **e2e spec (QA-owned):** the happy-path login step must sign out first. Until then the journey stops there in both mock and real mode.
+2. **Should-fix (low):** the proxy has no request body-size limit (see the table above).
+3. **Nit:** `next start` warns that it does not work with `output: "standalone"`. In my run it answered every page with a 307 redirect to itself. Serve with `node .next/standalone/apps/web/server.js`, and copy `.next/static` and `public` next to it (they are not copied automatically; without them the assets and `mockServiceWorker.js` return 404). Document this in the README and the Dockerfile.
+4. **Nit:** deployment trap found while testing: running the server bound to `127.0.0.1` (`-H 127.0.0.1` or `HOSTNAME=127.0.0.1`) while requesting `localhost` made every page 307-redirect to itself. Bind to `0.0.0.0` or match the host name.
+5. **Nit:** S11, the explanation live region.
+6. **Nit:** the German "Sie" wording in `SERVICE_UNAVAILABLE`.
+7. **Nit:** the earlier nits N3 (no cap on explanation polling), N4, N5 and N8 to N12 were not part of brief-web's fix list and were not re-checked individually.
+
+### Not verified
+
+- Screen-reader and touch-device behaviour.
+- The Docker image itself; only the standalone output was run.
+- Behaviour when the API or a dependency is down (503 path) end to end. It is covered by unit tests only.
+- A HEIC/HEIF upload through the real API.
