@@ -1,0 +1,81 @@
+{
+  "$ref": "#/definitions/LetterExplanation",
+  "definitions": {
+    "LetterExplanation": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "const": "1.0"
+        },
+        "language": {
+          "type": "string",
+          "enum": [
+            "en",
+            "zh",
+            "de_simple"
+          ]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 800,
+          "description": "2–4 sentences: who wrote, why, what it means"
+        },
+        "whatYouNeedToDo": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "maxItems": 10
+        },
+        "consequencesIfIgnored": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 500
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "glossary": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "termDe": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "explanation": {
+                "type": "string",
+                "maxLength": 300
+              }
+            },
+            "required": [
+              "termDe",
+              "explanation"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 15,
+          "description": "Bureaucratic German terms from the letter, explained"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "language",
+        "summary",
+        "whatYouNeedToDo",
+        "consequencesIfIgnored",
+        "glossary"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}

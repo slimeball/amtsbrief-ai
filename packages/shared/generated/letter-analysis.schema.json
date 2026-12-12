@@ -1,0 +1,233 @@
+{
+  "$ref": "#/definitions/LetterAnalysis",
+  "definitions": {
+    "LetterAnalysis": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "const": "1.0"
+        },
+        "sender": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "category": {
+              "type": "string",
+              "enum": [
+                "TAX",
+                "RESIDENCE",
+                "HEALTH_INSURANCE",
+                "SOCIAL_BENEFITS",
+                "BROADCAST_FEE",
+                "REGISTRATION",
+                "ENFORCEMENT",
+                "COURT",
+                "OTHER"
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "category"
+          ],
+          "additionalProperties": false
+        },
+        "letterDate": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "referenceNumbers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "value": {
+                "type": "string",
+                "maxLength": 80
+              }
+            },
+            "required": [
+              "label",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 10
+        },
+        "subjectDe": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Original German subject line (Betreff)"
+        },
+        "deadlines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "What must be done by this date, in English"
+              },
+              "isLegalDeadline": {
+                "type": "boolean",
+                "description": "true for Frist / Widerspruchsfrist, false for soft dates"
+              },
+              "sourceQuote": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              }
+            },
+            "required": [
+              "date",
+              "description",
+              "isLegalDeadline",
+              "sourceQuote"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 10
+        },
+        "amounts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "amountCents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "currency": {
+                "type": "string",
+                "const": "EUR"
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "direction": {
+                "type": "string",
+                "enum": [
+                  "TO_PAY",
+                  "TO_RECEIVE",
+                  "INFORMATIONAL"
+                ]
+              },
+              "sourceQuote": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              }
+            },
+            "required": [
+              "amountCents",
+              "currency",
+              "description",
+              "direction",
+              "sourceQuote"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 10
+        },
+        "urgency": {
+          "type": "string",
+          "enum": [
+            "LOW",
+            "MEDIUM",
+            "HIGH",
+            "CRITICAL"
+          ]
+        },
+        "urgencyReason": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "actionItems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "dueDate": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "required": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "title",
+              "dueDate",
+              "required"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 10
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "LOW_OCR_CONFIDENCE",
+              "MULTIPLE_LETTERS_DETECTED",
+              "NOT_AN_OFFICIAL_LETTER",
+              "PAGES_POSSIBLY_MISSING"
+            ]
+          }
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "sender",
+        "letterDate",
+        "referenceNumbers",
+        "subjectDe",
+        "deadlines",
+        "amounts",
+        "urgency",
+        "urgencyReason",
+        "actionItems",
+        "warnings"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}
