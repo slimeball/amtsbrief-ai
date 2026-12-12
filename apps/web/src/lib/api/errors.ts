@@ -36,7 +36,7 @@ const STATUS_FALLBACK: Record<number, ApiErrorCode> = {
   429: "RATE_LIMITED",
   500: "INTERNAL_ERROR",
   502: "INTERNAL_ERROR",
-  503: "INTERNAL_ERROR",
+  503: "SERVICE_UNAVAILABLE",
 };
 
 const isKnownCode = (code: string): code is ApiErrorCode | ClientErrorCode =>
@@ -79,3 +79,9 @@ export type ErrorMessagesAreExhaustive = [
   Expect<SameKeys<typeof de.Errors, ErrorMessages>>,
   Expect<SameKeys<typeof zh.Errors, ErrorMessages>>,
 ];
+
+/** Transient failures where retrying the same request may succeed (network, 5xx, 503, 429). */
+export function isRetryableError(error: unknown): boolean {
+  if (!(error instanceof ApiRequestError)) return false;
+  return error.status === 0 || error.status === 429 || error.status >= 500;
+}

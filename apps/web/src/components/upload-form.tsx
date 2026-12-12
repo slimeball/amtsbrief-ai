@@ -13,7 +13,7 @@ import {
   type FormEvent,
 } from "react";
 import { useRouter } from "@/i18n/navigation";
-import { translateError } from "@/lib/api/errors";
+import { isRetryableError, translateError } from "@/lib/api/errors";
 import { useUploadLetter } from "@/lib/api/queries";
 import { EXPLAIN_LANGS, defaultExplainLang } from "@/lib/explain-lang";
 import {
@@ -41,6 +41,7 @@ export function UploadForm() {
   const t = useTranslations("Upload");
   const tLang = useTranslations("ExplainLang");
   const tErr = useTranslations("Errors");
+  const tCommon = useTranslations("Common");
   const locale = useLocale();
   const router = useRouter();
   const upload = useUploadLetter();
@@ -57,6 +58,11 @@ export function UploadForm() {
   );
 
   const errorMessage = clientError ?? (upload.isError ? translateError(tErr, upload.error) : null);
+  // Server/network failures (e.g. 503 SERVICE_UNAVAILABLE) can succeed on a retry with the same file.
+  const canRetry = clientError === null && upload.isError && isRetryableError(upload.error);
+  const onUploaded = {
+    onSuccess: (letter: { id: string }) => router.push(`/letters/${letter.id}`),
+  };
   useEffect(() => {
     if (errorMessage) errorRef.current?.focus();
   }, [errorMessage]);
@@ -93,10 +99,7 @@ export function UploadForm() {
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!file) return;
-    upload.mutate(
-      { file, explainLang },
-      { onSuccess: (letter) => router.push(`/letters/${letter.id}`) },
-    );
+    upload.mutate({ file, explainLang }, onUploaded);
   }
 
   const inputId = `${id}-file`;
@@ -112,7 +115,19 @@ export function UploadForm() {
       {errorMessage && (
         <div ref={errorRef} tabIndex={-1}>
           <Alert variant="destructive" role="alert" id={errorId}>
-            <AlertDescription>{errorMessage}</AlertDescription>
+            <AlertDescription className="flex flex-wrap items-center gap-3">
+              <span>{errorMessage}</span>
+              {canRetry && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!file || upload.isPending}
+                  onClick={() => file && upload.mutate({ file, explainLang }, onUploaded)}
+                >
+                  {tCommon("retry")}
+                </Button>
+              )}
+            </AlertDescription>
           </Alert>
         </div>
       )}

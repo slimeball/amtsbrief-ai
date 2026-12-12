@@ -187,6 +187,7 @@
     "LETTER_NOT_READY": "这封信处理失败，因此没有可用的解释。",
     "INTERNAL_ERROR": "服务器出现问题，请稍后再试。",
     "NOT_FOUND": "未找到请求的内容。",
+    "SERVICE_UNAVAILABLE": "服务暂时不可用，请稍后重试",
     "UNKNOWN": "出了点问题，请重试。"
   },
   "NotFound": {

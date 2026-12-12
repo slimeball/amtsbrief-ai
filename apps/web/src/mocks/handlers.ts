@@ -137,6 +137,10 @@ export const handlers = [
     const emptyTypeHeic = file.type === "" && /\.(heic|heif)$/i.test(file.name);
     if (!allowed.includes(file.type) && !emptyTypeHeic)
       return error(415, "UNSUPPORTED_TYPE", "Unsupported file type");
+    // A file name containing "unavailable" simulates 503 SERVICE_UNAVAILABLE (dependency down).
+    if (/unavailable/i.test(file.name)) {
+      return error(503, "SERVICE_UNAVAILABLE", "Service temporarily unavailable");
+    }
     // The mock cannot count pages; a file name containing "too-many-pages" simulates the 422.
     if (/too-many-pages/i.test(file.name)) {
       return error(422, "TOO_MANY_PAGES", "Document has more than 5 pages", {

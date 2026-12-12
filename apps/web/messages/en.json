@@ -187,6 +187,7 @@
     "LETTER_NOT_READY": "This letter could not be processed, so no explanation is available.",
     "INTERNAL_ERROR": "The server had a problem. Please try again later.",
     "NOT_FOUND": "The requested item was not found.",
+    "SERVICE_UNAVAILABLE": "Service temporarily unavailable, please try again later",
     "UNKNOWN": "Something went wrong. Please try again."
   },
   "NotFound": {
