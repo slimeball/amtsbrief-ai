@@ -50,6 +50,9 @@ test.describe.serial("happy path (F1, F2, F5, F6, F7, F9)", () => {
   });
 
   test("login works with the new credentials", async () => {
+    // The shared context is still signed in after register, and /login redirects signed-in users to /letters.
+    await page.getByRole("button", { name: /sign out|log out|abmelden|退出登录/i }).click();
+    await expect(page).toHaveURL(new RegExp(routes.login));
     await page.goto(routes.login);
     await page.getByLabel(/email/i).fill(user.email);
     await page.getByLabel(/password/i).fill(user.password);
@@ -119,8 +122,15 @@ test.describe.serial("happy path (F1, F2, F5, F6, F7, F9)", () => {
     await page.goto(detailUrl);
     await expect(page.getByRole("main")).toContainText(/not found|deleted|no longer/i);
     const letterId = new URL(detailUrl).pathname.split("/").pop()!;
-    const api = await page.request.get(`${API_URL}/letters/${letterId}`);
-    expect(api.status()).toBe(404);
-    expect((await api.json()).error.code).toBe(ApiErrorCode.enum.LETTER_NOT_FOUND);
+    if (process.env.E2E_WEB_MOCK !== "1") {
+      const api = await page.request.get(`${API_URL}/letters/${letterId}`);
+      expect(api.status()).toBe(404);
+      expect((await api.json()).error.code).toBe(ApiErrorCode.enum.LETTER_NOT_FOUND);
+    } else {
+      test.info().annotations.push({
+        type: "note",
+        description: "API 404 check skipped: web mock mode keeps letters in localStorage.",
+      });
+    }
   });
 });
