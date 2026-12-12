@@ -1,4 +1,14 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Post, Res, UseGuards } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Post,
+  Res,
+  UseGuards,
+} from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
 import { LoginRequest, RegisterRequest, type UserDto } from "@amtsbrief/shared";
 import type { Response } from "express";
@@ -58,7 +68,10 @@ export class AuthController {
   }
 
   private setSession(res: Response, token: string): void {
-    res.cookie(SESSION_COOKIE, token, { ...this.cookieOptions(), maxAge: SESSION_TTL_SECONDS * 1000 });
+    res.cookie(SESSION_COOKIE, token, {
+      ...this.cookieOptions(),
+      maxAge: SESSION_TTL_SECONDS * 1000,
+    });
   }
 
   private cookieOptions() {

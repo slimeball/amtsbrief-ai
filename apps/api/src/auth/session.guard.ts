@@ -1,4 +1,11 @@
-import { type CanActivate, type ExecutionContext, HttpStatus, Inject, Injectable, createParamDecorator } from "@nestjs/common";
+import {
+  type CanActivate,
+  type ExecutionContext,
+  HttpStatus,
+  Inject,
+  Injectable,
+  createParamDecorator,
+} from "@nestjs/common";
 import type { Request } from "express";
 import { AppError } from "../common/app-error.js";
 import { SESSION_COOKIE } from "./auth.constants.js";

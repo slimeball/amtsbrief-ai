@@ -11,7 +11,12 @@ export interface SessionPayload {
 }
 
 export function toUserDto(user: User): UserDto {
-  return { id: user.id, email: user.email, uiLocale: user.uiLocale, createdAt: user.createdAt.toISOString() };
+  return {
+    id: user.id,
+    email: user.email,
+    uiLocale: user.uiLocale,
+    createdAt: user.createdAt.toISOString(),
+  };
 }
 
 /** Emails are compared case-insensitively by normalising them on write and on lookup. */
@@ -25,7 +30,11 @@ export class AuthService {
     @Inject(JwtService) private readonly jwt: JwtService,
   ) {}
 
-  async register(input: { email: string; password: string; uiLocale?: "en" | "zh" | "de" | undefined }): Promise<User> {
+  async register(input: {
+    email: string;
+    password: string;
+    uiLocale?: "en" | "zh" | "de" | undefined;
+  }): Promise<User> {
     const email = normaliseEmail(input.email);
     const passwordHash = await this.hasher.hash(input.password);
     try {
@@ -34,19 +43,29 @@ export class AuthService {
       });
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
-        throw new AppError("EMAIL_TAKEN", HttpStatus.CONFLICT, "An account with this email already exists.");
+        throw new AppError(
+          "EMAIL_TAKEN",
+          HttpStatus.CONFLICT,
+          "An account with this email already exists.",
+        );
       }
       throw e;
     }
   }
 
   async login(input: { email: string; password: string }): Promise<User> {
-    const user = await this.prisma.user.findUnique({ where: { email: normaliseEmail(input.email) } });
+    const user = await this.prisma.user.findUnique({
+      where: { email: normaliseEmail(input.email) },
+    });
     const ok = user
       ? await this.hasher.verify(user.passwordHash, input.password)
       : await this.hasher.verifyAgainstDummy(input.password);
     if (!user || !ok) {
-      throw new AppError("INVALID_CREDENTIALS", HttpStatus.UNAUTHORIZED, "Email or password is incorrect.");
+      throw new AppError(
+        "INVALID_CREDENTIALS",
+        HttpStatus.UNAUTHORIZED,
+        "Email or password is incorrect.",
+      );
     }
     return user;
   }

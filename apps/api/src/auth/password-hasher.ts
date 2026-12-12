@@ -4,7 +4,12 @@ import argon2 from "argon2";
 /** argon2id with OWASP-recommended parameters (19 MiB memory, 2 iterations, parallelism 1). */
 @Injectable()
 export class PasswordHasher {
-  private static readonly OPTIONS = { type: argon2.argon2id, memoryCost: 19_456, timeCost: 2, parallelism: 1 } as const;
+  private static readonly OPTIONS = {
+    type: argon2.argon2id,
+    memoryCost: 19_456,
+    timeCost: 2,
+    parallelism: 1,
+  } as const;
   private dummyHash?: Promise<string>;
 
   hash(password: string): Promise<string> {

@@ -12,7 +12,10 @@ export class AppThrottlerGuard extends ThrottlerGuard {
     const r = req as unknown as Request;
     const ip = r.ip ?? "unknown";
     const body = r.body as { email?: unknown } | undefined;
-    const email = r.path.endsWith("/auth/login") && typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+    const email =
+      r.path.endsWith("/auth/login") && typeof body?.email === "string"
+        ? body.email.trim().toLowerCase()
+        : "";
     return Promise.resolve(email ? `${ip}|${email}` : ip);
   }
 }
