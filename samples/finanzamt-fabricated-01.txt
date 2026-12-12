@@ -1,0 +1,31 @@
+Finanzamt Musterstadt
+Musterstraße 10
+12345 Musterstadt
+
+Herrn
+Max Mustermann
+Beispielweg 5
+12345 Musterstadt
+
+Steuernummer: 00/000/00000
+Datum: 01.12.2026
+
+Bescheid über Einkommensteuer 2025 – Aufforderung zur Zahlung
+
+Sehr geehrter Herr Mustermann,
+
+für das Jahr 2025 wurde Ihre Einkommensteuer festgesetzt.
+Es ergibt sich eine Nachzahlung.
+
+Zu zahlender Betrag: 1.234,56 EUR
+
+Bitte überweisen Sie den Betrag bis spätestens 18.12.2026 auf das folgende Konto:
+IBAN: DE00 1234 5678 9012 3456 78
+Verwendungszweck: 00/000/00000 ESt 2025
+
+Wird der Betrag nicht rechtzeitig gezahlt, können Säumniszuschläge entstehen.
+
+Mit freundlichen Grüßen
+Finanzamt Musterstadt
+
+FICTIONAL SAMPLE – NOT A REAL DOCUMENT

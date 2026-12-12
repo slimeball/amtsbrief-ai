@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "1.0",
+  "sender": {
+    "name": "Finanzamt Musterstadt",
+    "category": "TAX"
+  },
+  "letterDate": "2026-12-01",
+  "referenceNumbers": [
+    {
+      "label": "Steuernummer",
+      "value": "00/000/00000"
+    }
+  ],
+  "subjectDe": "Bescheid über Einkommensteuer 2025 – Aufforderung zur Zahlung",
+  "deadlines": [
+    {
+      "date": "2026-12-18",
+      "description": "Pay the outstanding income tax",
+      "isLegalDeadline": true,
+      "sourceQuote": "bis spätestens 18.12.2026"
+    }
+  ],
+  "amounts": [
+    {
+      "amountCents": 123456,
+      "currency": "EUR",
+      "description": "Income tax back payment for 2025",
+      "direction": "TO_PAY",
+      "sourceQuote": "Zu zahlender Betrag: 1.234,56 EUR"
+    }
+  ],
+  "urgency": "HIGH",
+  "urgencyReason": "Payment deadline is within 7 days of the reference date 2026-12-13.",
+  "actionItems": [
+    {
+      "title": "Transfer 1.234,56 EUR to the Finanzamt",
+      "dueDate": "2026-12-18",
+      "required": true
+    }
+  ],
+  "warnings": []
+}

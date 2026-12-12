@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "1.0",
+  "sender": {
+    "name": "Muster Krankenkasse",
+    "category": "HEALTH_INSURANCE"
+  },
+  "letterDate": "2026-12-02",
+  "referenceNumbers": [
+    {
+      "label": "Versichertennummer",
+      "value": "X000000000"
+    }
+  ],
+  "subjectDe": "Beitragsbescheid – freiwillige Krankenversicherung",
+  "deadlines": [
+    {
+      "date": "2027-01-15",
+      "description": "Pay the January 2027 contribution",
+      "isLegalDeadline": false,
+      "sourceQuote": "bis zum 15.01.2027"
+    }
+  ],
+  "amounts": [
+    {
+      "amountCents": 41230,
+      "currency": "EUR",
+      "description": "Monthly health and long-term care insurance contribution",
+      "direction": "TO_PAY",
+      "sourceQuote": "Ihr monatlicher Beitrag beträgt ab 01.01.2027: 412,30 EUR"
+    }
+  ],
+  "urgency": "LOW",
+  "urgencyReason": "Payment due in more than 7 days; no enforcement or residence matter.",
+  "actionItems": [
+    {
+      "title": "Pay the January 2027 contribution",
+      "dueDate": "2027-01-15",
+      "required": true
+    }
+  ],
+  "warnings": []
+}

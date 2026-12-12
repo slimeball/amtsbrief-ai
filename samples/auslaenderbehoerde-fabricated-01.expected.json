@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "1.0",
+  "sender": {
+    "name": "Ausländerbehörde Landeshauptstadt Musterstadt",
+    "category": "RESIDENCE"
+  },
+  "letterDate": "2026-12-05",
+  "referenceNumbers": [
+    {
+      "label": "Aktenzeichen",
+      "value": "ABH-0000-TEST"
+    }
+  ],
+  "subjectDe": "Einladung zum Termin und Aufforderung zur Vorlage von Unterlagen",
+  "deadlines": [
+    {
+      "date": "2026-12-21",
+      "description": "Attend the appointment and submit the requested documents",
+      "isLegalDeadline": false,
+      "sourceQuote": "Bitte legen Sie bis spätestens 21.12.2026 folgende Unterlagen vor:"
+    }
+  ],
+  "amounts": [],
+  "urgency": "HIGH",
+  "urgencyReason": "Residence matter (RESIDENCE) with a deadline: at least HIGH.",
+  "actionItems": [
+    {
+      "title": "Attend the appointment at the Ausländerbehörde",
+      "dueDate": "2026-12-21",
+      "required": true
+    },
+    {
+      "title": "Bring passport, rental contract and health insurance proof",
+      "dueDate": "2026-12-21",
+      "required": true
+    }
+  ],
+  "warnings": []
+}
