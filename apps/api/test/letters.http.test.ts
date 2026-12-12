@@ -1,6 +1,7 @@
+import { ApiErrorCode } from "@amtsbrief/shared";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { EXE, pdfWithPages } from "./files.js";
+import { EXE, heifWithBrand, pdfWithPages } from "./files.js";
 import { createTestApp, sessionCookie, type TestApp } from "./test-app.js";
 
 const API = "/api/v1";
@@ -164,6 +165,39 @@ describe("letters (HTTP)", () => {
       ).body.summary,
     ).toBe("x");
     await http.get(`${API}/letters/${body.id}/explanations/fr`).set("Cookie", cookie).expect(400);
+  });
+
+  it("explanations: 409 LETTER_NOT_READY until the letter is READY", async () => {
+    const { body } = await upload(await pdfWithPages(1)).expect(201);
+    const http = request(t.app.getHttpServer());
+    for (const status of ["UPLOADED", "OCR_PROCESSING", "ANALYZING", "FAILED"]) {
+      t.prisma.letters[0]!.status = status;
+      const res = await http
+        .get(`${API}/letters/${body.id}/explanations/en`)
+        .set("Cookie", cookie)
+        .expect(409);
+      expect(res.body.error.code).toBe("LETTER_NOT_READY");
+    }
+    expect(t.queues.explain).toEqual([]);
+  });
+
+  it("unknown routes use the unified error shape with a contract error code", async () => {
+    const res = await request(t.app.getHttpServer()).get(`${API}/nope`).expect(404);
+    expect(ApiErrorCode.safeParse(res.body.error.code).success).toBe(true);
+  });
+
+  it("accepts HEIF uploads (brand mif1) and stores them as .heif", async () => {
+    const res = await upload(heifWithBrand("mif1"), "IMG_0001.HEIF").expect(201);
+    expect(res.body.status).toBe("UPLOADED");
+    expect(t.prisma.letters[0]).toMatchObject({ mimeType: "image/heif" });
+    expect(String(t.prisma.letters[0]!.storageKey)).toMatch(/original\.heif$/);
+    expect(t.queues.ocr).toHaveLength(1);
+  });
+
+  it('GET /health is 503 degraded with per-dependency "down" when redis is unreachable', async () => {
+    t.queues.ping = () => Promise.reject(new Error("ECONNREFUSED"));
+    const res = await request(t.app.getHttpServer()).get("/health").expect(503);
+    expect(res.body).toEqual({ status: "degraded", db: "ok", redis: "down", storage: "ok" });
   });
 
   it("serves GET /health at the root, outside /api/v1", async () => {

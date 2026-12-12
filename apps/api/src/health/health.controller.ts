@@ -5,7 +5,7 @@ import { PrismaService } from "../prisma/prisma.service.js";
 import { PipelineQueues } from "../queues/queues.js";
 import { ObjectStorage } from "../storage/object-storage.js";
 
-type Check = "ok" | "error";
+type Check = "ok" | "down";
 
 const withTimeout = <T>(p: Promise<T>, ms = 2_000): Promise<T> =>
   Promise.race([
@@ -30,7 +30,7 @@ export class HealthController {
         await withTimeout(fn());
         return "ok";
       } catch {
-        return "error";
+        return "down";
       }
     };
     const [db, redis, storage] = await Promise.all([

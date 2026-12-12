@@ -1,6 +1,7 @@
 import { HttpStatus, Inject, Injectable, Logger } from "@nestjs/common";
 import {
   type ExplainLang,
+  type GeneratingResponse,
   type LetterAnalysis,
   type LetterExplanation,
   LetterExplanationSchema,
@@ -15,8 +16,7 @@ import { PrismaService } from "../prisma/prisma.service.js";
 import { type ExplainJob, PipelineQueues } from "../queues/queues.js";
 import { jsonSchemaFor } from "./json-schema.js";
 
-export type ExplanationLookup =
-  { status: "READY"; data: LetterExplanation } | { status: "GENERATING" };
+export type ExplanationLookup = { status: "READY"; data: LetterExplanation } | GeneratingResponse;
 
 /** F5: one cached explanation per (letter, language); generated lazily from the stored analysis. */
 @Injectable()
@@ -43,15 +43,18 @@ export class ExplanationService {
       where: { letterId_language: { letterId, language } },
     });
     if (cached) return { status: "READY", data: cached.data as LetterExplanation };
-    if (letter.status === "FAILED") {
+    // 409 until the analysis is READY (clients poll GET /letters/:id first); 202 only while the explanation is being created.
+    if (letter.status !== "READY") {
       throw new AppError(
         "LETTER_NOT_READY",
         HttpStatus.CONFLICT,
-        "This letter could not be analysed, so no explanation is available.",
+        letter.status === "FAILED"
+          ? "This letter could not be analysed, so no explanation is available."
+          : "The letter is still being processed. Try again once its status is READY.",
+        { status: letter.status },
       );
     }
-    // Before READY, the analysis job enqueues the default language itself; other languages are requested on the next poll.
-    if (letter.status === "READY") await this.queues.enqueueExplain({ letterId, language });
+    await this.queues.enqueueExplain({ letterId, language });
     return { status: "GENERATING" };
   }
 

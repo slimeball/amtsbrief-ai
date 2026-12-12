@@ -17,6 +17,7 @@ import {
 import { FileInterceptor } from "@nestjs/platform-express";
 import {
   ExplainLang,
+  type GeneratingResponse,
   type LetterDetailDto,
   type LetterSummaryDto,
   UPLOAD_LIMITS,
@@ -109,7 +110,7 @@ export class LettersController {
     const result = await this.explanations.getOrRequest(userId, id, lang);
     if (result.status === "READY") return result.data;
     res.status(HttpStatus.ACCEPTED);
-    return { status: "GENERATING" as const };
+    return result satisfies GeneratingResponse;
   }
 
   @Delete(":id")
